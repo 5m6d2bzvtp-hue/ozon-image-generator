@@ -112,6 +112,16 @@ display:flex;justify-content:space-between;align-items:center;gap:10px;
 padding:9px 12px;background:var(--surface2);font-size:12.5px;color:var(--muted);
 }
 .gen-btn{width:100%;min-height:54px;font-size:16.5px;border-radius:14px;margin-top:20px}
+.slot-picker{margin-top:16px;border:1.5px solid var(--line);border-radius:13px;padding:13px 14px;background:var(--surface2)}
+.slot-picker .sp-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.slot-picker .sp-title{font-weight:800;font-size:13.5px}
+.slot-picker .sp-quick{display:flex;gap:6px;flex-wrap:wrap}
+.slot-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:11px}
+@media (max-width:420px){.slot-grid{grid-template-columns:1fr}}
+.slot-opt{display:flex;align-items:center;gap:8px;border:1.5px solid var(--line);border-radius:11px;padding:10px 11px;background:var(--surface);cursor:pointer;font-size:13.5px;font-weight:700}
+.slot-opt:has(input:checked){border-color:var(--blue2);background:var(--blue-soft)}
+.slot-opt input{width:18px;height:18px;accent-color:var(--blue);flex:none;cursor:pointer}
+.version-note{font-size:12px;opacity:.75;margin-top:2px}
 .notice{border-radius:12px;padding:11px 14px;font-size:13px;margin-top:14px;display:none}
 .notice.warn{background:var(--warn-bg);color:var(--warn-ink);display:block}
 .notice.err{background:var(--err-bg);color:var(--err);display:block}
@@ -209,7 +219,8 @@ pointer-events:none;transition:.25s;z-index:60;max-width:92vw;text-align:center;
 <!-- ===== 密钥 ===== -->
 <section class="keybar" aria-label="ImAgen 密钥">
 <h1>Ozon 套图生成器 <span class="accent">· Tz出品</span></h1>
-<p>上传一张商品参考图，自动分析卖点并生成整套 6 张 Ozon 商品图（主图、优势/尺寸图、场景图、细节图、痛点对比图、深色副图），附俄语上架文案。打开就能用，不用安装。</p>
+<div class="version-note">版本 2026-12-17 · 队列+选图版</div>
+<p>上传一张商品参考图，自动分析卖点并生成 Ozon 商品图，可自由勾选要生成的图（主图、优势/尺寸图、场景图、细节图、痛点对比图、深色副图，默认全选 6 张），附俄语上架文案。打开就能用，不用安装。</p>
 <div class="keyrow">
 <div class="field">
 <input type="password" id="apiKey" placeholder="粘贴 ImAgen 密钥（sk-…）" autocomplete="off" aria-label="ImAgen API 密钥">
@@ -259,11 +270,29 @@ pointer-events:none;transition:.25s;z-index:60;max-width:92vw;text-align:center;
 <label class="flabel" for="notes">补充说明 <span class="opt">（选填）</span></label>
 <textarea id="notes" placeholder="材质、容量、适用人群、想强调的卖点……知道多少写多少，不写也没关系，系统会自动分析"></textarea>
 
-<button class="btn btn-yellow gen-btn" id="genBtn" type="button">✨ 生成整套图（6 张）</button>
+<div class="slot-picker" id="slotPicker">
+<div class="sp-head"><span class="sp-title">选择生成哪几张 <span class="opt" id="slotCountHint">（已选 6/6）</span></span>
+<span class="sp-quick">
+<button class="btn btn-sm" id="slotAllBtn" type="button">全选</button>
+<button class="btn btn-sm" id="slotMainOnlyBtn" type="button">只选主图</button>
+<button class="btn btn-sm" id="slotClearBtn" type="button">清空</button>
+</span></div>
+<div class="slot-grid">
+<label class="slot-opt"><input type="checkbox" class="slot-check" value="main" checked>主图</label>
+<label class="slot-opt"><input type="checkbox" class="slot-check" value="advantages-or-size" checked><span id="secondSlotLabel">优势图（填尺寸后为尺寸图）</span></label>
+<label class="slot-opt"><input type="checkbox" class="slot-check" value="scene" checked>使用场景图</label>
+<label class="slot-opt"><input type="checkbox" class="slot-check" value="details" checked>产品细节图</label>
+<label class="slot-opt"><input type="checkbox" class="slot-check" value="pain" checked>痛点对比图</label>
+<label class="slot-opt"><input type="checkbox" class="slot-check" value="dark" checked>深色副图</label>
+</div>
+<div class="hint">只生成勾选的图，选几张生成几张；至少选 1 张。分析仍会结合全部卖点。</div>
+</div>
+
+<button class="btn btn-yellow gen-btn" id="genBtn" type="button">✨ 生成所选图片（6 张）</button>
 <button class="btn gen-btn" id="stopBtn" type="button" style="display:none;margin-top:10px">⏹ 停止当前任务</button>
 <button class="btn gen-btn" id="clearQueueBtn" type="button" style="display:none;margin-top:10px">清空排队（不影响当前任务）</button>
 <div class="notice" id="formNotice" role="alert"></div>
-<div class="hint" style="margin-top:12px">生成顺序：先深度分析产品卖点与隐藏卖点，再逐张出图。整套大约需要几分钟，生成期间请不要关闭页面。<b>生成中可以继续上传下一个产品点「加入队列」</b>，队列会按顺序逐个生成，不用等当前套图完成。哪张不满意可以单独重新生成，也会排进队列。</div>
+<div class="hint" style="margin-top:12px">生成顺序：先深度分析产品卖点与隐藏卖点，再逐张出图。生成期间请不要关闭页面。<b>生成中可以继续上传下一个产品点「加入队列」</b>，队列会按顺序逐个生成，不用等当前套图完成。哪张不满意可以单独重新生成，也会排进队列。</div>
 </section>
 
 <!-- ===== 结果 ===== -->
@@ -288,13 +317,13 @@ pointer-events:none;transition:.25s;z-index:60;max-width:92vw;text-align:center;
 <div class="empty" id="emptyState">
 <div class="big">🎨</div>
 <h3>还没有生成记录</h3>
-<div>在左侧上传参考图、填好产品名称，点「生成整套图」即可。</div>
+<div>在左侧上传参考图、填好产品名称，勾选要生成的图，点「生成所选图片」即可。</div>
 <div class="howto">
 <div><b>① 填自己的密钥</b><span>每人用自己的 ImAgen 密钥，费用走各自账户，互不影响。</span></div>
 <div><b>② 上传参考图</b><span>只需产品名和件数，参数不用自己找，系统自动分析卖点。</span></div>
-<div><b>③ 下载上架</b><span>6 张图单张或打包下载，俄语标题、关键词、描述一键复制。</span></div>
+<div><b>③ 下载上架</b><span>所选图片单张或打包下载，俄语标题、关键词、描述一键复制。</span></div>
 </div>
-<div class="slots-note"><b>整套 6 张包含：</b>① 主图 ② 优势图（填了尺寸则为尺寸图）③ 使用场景图 ④ 产品细节图 ⑤ 痛点对比图 ⑥ 深色副图。版式为信息密度高的 Ozon 信息图风格，图内文案为俄语。</div>
+<div class="slots-note"><b>可选 6 种图（默认全选）：</b>① 主图 ② 优势图（填了尺寸则为尺寸图）③ 使用场景图 ④ 产品细节图 ⑤ 痛点对比图 ⑥ 深色副图。版式为信息密度高的 Ozon 信息图风格，图内文案为俄语。</div>
 </div>
 </section>
 </div>
@@ -328,7 +357,7 @@ pointer-events:none;transition:.25s;z-index:60;max-width:92vw;text-align:center;
 
 <footer>
 图片由你自己的 ImAgen 账户生成（分析模型按你的密钥自动匹配 · 生图模型 gpt-image-2），接口只连接 aimgen.tech。<br>
-AI 生成图请核对产品外观与俄语文案后再上架；材质、容量等参数未确认前不要写进商品页。
+AI 生成图请核对产品外观与俄语文案后再上架；材质、容量等参数未确认前不要写进商品页。<br>版本 2026-12-17 · 队列+选图版
 </footer>
 </div>
 
@@ -368,6 +397,27 @@ var stopCurrentFlag = false;
 function getTask(id){ return tasks.filter(function(x){return x.id===id;})[0]||null; }
 function viewedTask(){ return getTask(viewTaskId); }
 function isBusy(){ return !!currentOp || queue.length>0; }
+/* 选图：task.selectedSlots 保存勾选的槽位 id；旧任务/旧历史无此字段时视为全选 */
+function taskSlots(task){
+if(task&&Array.isArray(task.selectedSlots)&&task.selectedSlots.length)
+return SLOTS.filter(function(s){return task.selectedSlots.indexOf(s.id)>=0;});
+return SLOTS.slice();
+}
+function taskTotal(task){ return taskSlots(task).length; }
+function selectedSlotIds(){
+var ids=[];
+document.querySelectorAll(".slot-check").forEach(function(c){ if(c.checked) ids.push(c.value); });
+return SLOTS.map(function(s){return s.id;}).filter(function(id){return ids.indexOf(id)>=0;});
+}
+function updateGenBtn(){
+var n=selectedSlotIds().length;
+$("genBtn").textContent=isBusy()?("＋ 加入队列（生成所选 "+n+" 张）"):("✨ 生成所选图片（"+n+" 张）");
+var hint=$("slotCountHint"); if(hint) hint.textContent="（已选 "+n+"/6）";
+}
+function updateSecondSlotLabel(){
+var hasSize=!!$("sizeInfo").value.trim();
+$("secondSlotLabel").textContent=hasSize?"尺寸图（已填尺寸）":"优势图（填尺寸后为尺寸图）";
+}
 
 /* ---------- utils ---------- */
 function toast(msg){
@@ -693,7 +743,7 @@ return;
 $("emptyState").style.display="none";
 $("cards").style.display="grid";
 $("resultTools").style.display="flex";
-var html=SLOTS.map(function(slot,i){
+var html=taskSlots(task).map(function(slot,i){
 var r=task.results[slot.id]||{status:"waiting"};
 var queued=queue.some(function(op){return op.type==="regen"&&op.taskId===task.id&&op.slotId===slot.id;});
 var badge,thumb,errHtml="",actions="";
@@ -719,7 +769,7 @@ return '<div class="card"><div class="thumb">'+thumb+'</div>'+
 errHtml+(actions?'<div class="actions">'+actions+'</div>':"")+'</div></div>';
 }).join("");
 $("cards").innerHTML=html;
-var anyFail=SLOTS.some(function(s){return task.results[s.id]&&task.results[s.id].status==="fail";});
+var anyFail=taskSlots(task).some(function(s){return task.results[s.id]&&task.results[s.id].status==="fail";});
 $("retryFailedBtn").style.display=anyFail?"inline-flex":"none";
 }
 $("cards").addEventListener("click",function(e){
@@ -782,7 +832,7 @@ srcToBlob(r.src).then(function(blob){ saveBlob(blob,slotFile(slot,task));})
 }
 $("zipBtn").addEventListener("click",function(){
 var task=viewedTask(); if(!task){ toast("先选择一个任务"); return;}
-var done=SLOTS.filter(function(s){return task.results[s.id]&&task.results[s.id].status==="done";});
+var done=taskSlots(task).filter(function(s){return task.results[s.id]&&task.results[s.id].status==="done";});
 if(!done.length){ toast("还没有生成好的图片"); return;}
 if(typeof JSZip==="undefined"){
 toast("打包组件未加载，改为逐张下载");
@@ -861,7 +911,7 @@ img.src=src;
 }
 function persistTask(task){
 var previews={};
-var jobs=SLOTS.map(function(slot){
+var jobs=taskSlots(task).map(function(slot){
 var r=task.results[slot.id];
 if(r&&r.status==="done"&&!r.previewOnly){
 return compressSrc(r.src).then(function(p){ if(p) previews[slot.id]=p;});
@@ -872,7 +922,7 @@ return Promise.resolve();
 Promise.all(jobs).then(function(){
 var entry={
 id:task.id, name:task.productName, qty:task.qty, size:task.sizeInfo,
-notes:task.notes, time:Date.now(), analysis:task.analysis,
+notes:task.notes, time:Date.now(), analysis:task.analysis, selectedSlots:taskSlots(task).map(function(s){return s.id;}),
 prompts:task.prompts, listing:task.listing, previews:previews
 };
 var list=loadHistory().filter(function(h){return h.id!==task.id;});
@@ -896,8 +946,9 @@ var d=new Date(h.time);
 var when=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")+
 " "+String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0");
 var imgCount=h.previews?Object.keys(h.previews).length:0;
+var selCount=(Array.isArray(h.selectedSlots)&&h.selectedSlots.length)?h.selectedSlots.length:6;
 return '<div class="hist-item"><div><div class="hname">'+esc(h.name)+'</div>'+
-'<div class="hmeta">'+when+' · '+esc(h.qty)+' 件'+(imgCount?(' · 预览图 '+imgCount+' 张'):"")+'</div></div>'+
+'<div class="hmeta">'+when+' · '+esc(h.qty)+' 件'+(' · 选图 '+selCount+' 张')+(imgCount?(' · 预览图 '+imgCount+' 张'):"")+'</div></div>'+
 '<div class="hbtns"><button class="btn btn-sm" data-hist="open" data-id="'+esc(h.id)+'" type="button">查看</button>'+
 '<button class="btn btn-sm" data-hist="del" data-id="'+esc(h.id)+'" type="button">删除</button></div></div>';
 }).join("");
@@ -917,9 +968,10 @@ task={
 id:h.id, productName:h.name, qty:h.qty, sizeInfo:h.size||"", notes:h.notes||"",
 file:null, dataUrl:null, analysisDataUrl:null,
 analysis:h.analysis||"", prompts:h.prompts||{}, listing:h.listing,
-results:{}, status:"done", progressText:"", progressPct:null, createdAt:h.time||Date.now()
+results:{}, status:"done", progressText:"", progressPct:null, createdAt:h.time||Date.now(),
+selectedSlots:(Array.isArray(h.selectedSlots)&&h.selectedSlots.length)?h.selectedSlots.slice():null
 };
-SLOTS.forEach(function(slot){
+taskSlots(task).forEach(function(slot){
 var p=h.previews&&h.previews[slot.id];
 task.results[slot.id]=p?{status:"done",src:p,previewOnly:true}:{status:"fail",error:"历史里没有这张图（未生成或未保存）"};
 });
@@ -938,7 +990,7 @@ if(queue.some(function(op){return op.taskId===task.id;})) return "排队中";
 return {queued:"排队中",generating:"生成中",done:"已完成",failed:"失败",stopped:"已停止",cancelled:"已取消"}[task.status]||task.status;
 }
 function taskDoneCount(task){
-return SLOTS.filter(function(s){return task.results[s.id]&&task.results[s.id].status==="done";}).length;
+return taskSlots(task).filter(function(s){return task.results[s.id]&&task.results[s.id].status==="done";}).length;
 }
 function renderQueue(){
 var box=$("queueBox");
@@ -948,7 +1000,7 @@ queue.some(function(op){return op.taskId===task.id;})||
 task.status==="queued"||task.status==="generating";
 });
 /* 按钮文案：空闲时直接生成，忙碌时加入队列 */
-$("genBtn").textContent=isBusy()?"＋ 加入队列（生成下一套）":"✨ 生成整套图（6 张）";
+updateGenBtn();
 $("stopBtn").style.display=currentOp?"block":"none";
 $("clearQueueBtn").style.display=queue.length?"block":"none";
 if(!active.length){ box.style.display="none"; box.innerHTML=""; return; }
@@ -963,7 +1015,7 @@ var removable=!isCurrent&&queue.some(function(op){return op.taskId===task.id;});
 return '<div class="queue-item'+(viewTaskId===task.id?" viewing":"")+'" data-view-task="'+esc(task.id)+'">'+
 '<div><b>'+esc(task.productName)+'</b> · '+esc(task.qty)+' 件 '+
 '<span class="badge '+(isCurrent?"doing":"")+'">'+taskStatusText(task)+'</span>'+
-'<div class="qmeta">'+esc(meta)+' · 已完成 '+taskDoneCount(task)+'/6 张，点击查看</div></div>'+
+'<div class="qmeta">'+esc(meta)+' · 已完成 '+taskDoneCount(task)+'/'+taskTotal(task)+' 张，点击查看</div></div>'+
 (removable?'<div class="qbtns"><button class="btn btn-sm" data-remove-task="'+esc(task.id)+'" type="button">移出队列</button></div>':"")+
 '</div>';
 }).join("");
@@ -983,7 +1035,7 @@ var task=getTask(taskId);
 queue=queue.filter(function(op){return op.taskId!==taskId;});
 if(task&&task.status==="queued"){
 task.status="cancelled";
-SLOTS.forEach(function(s){
+taskSlots(task).forEach(function(s){
 if(task.results[s.id]&&task.results[s.id].status==="waiting")
 task.results[s.id]={status:"fail",error:"已移出队列，未生成"};
 });
@@ -998,7 +1050,7 @@ Object.keys(queuedIds).forEach(function(id){
 var task=getTask(id);
 if(task&&task.status==="queued"){
 task.status="cancelled";
-SLOTS.forEach(function(s){
+taskSlots(task).forEach(function(s){
 if(task.results[s.id]&&task.results[s.id].status==="waiting")
 task.results[s.id]={status:"fail",error:"已清空队列，未生成"};
 });
@@ -1060,7 +1112,7 @@ $("retryFailedBtn").addEventListener("click",function(){
 var task=viewedTask(); if(!task) return;
 var key=getKey(); if(!key){ needKey(); return;}
 if(!ensureTaskFile(task)) return;
-var failed=SLOTS.filter(function(s){return task.results[s.id]&&task.results[s.id].status==="fail";});
+var failed=taskSlots(task).filter(function(s){return task.results[s.id]&&task.results[s.id].status==="fail";});
 if(!failed.length) return;
 failed.forEach(function(slot){ regenSlot(task,slot); });
 });
@@ -1077,7 +1129,7 @@ toast("「"+task.productName+"」的"+slotLabel(slot,task)+"已重新生成");
 }).catch(function(e){
 task.results[slot.id]={status:"fail",error:errText(e)};
 }).then(function(){
-if(task.status!=="generating") task.status=taskDoneCount(task)===6?"done":task.status;
+if(task.status!=="generating") task.status=taskDoneCount(task)===taskTotal(task)?"done":task.status;
 persistTask(task);
 renderTaskView();
 });
@@ -1102,8 +1154,9 @@ if(viewTaskId===task.id) renderListing();
 showNotice("「"+task.productName+"」自动分析未成功（"+errText(e)+"），已改用内置模板提示词继续生图，文案为模板版，请生成后自行修改。","warn");
 });
 return analysisPromise.then(function(){
+var slots=taskSlots(task), total=slots.length;
 var chain=Promise.resolve(), finished=0;
-SLOTS.forEach(function(slot,i){
+slots.forEach(function(slot,i){
 chain=chain.then(function(){
 if(stopCurrentFlag){
 task.results[slot.id]={status:"fail",error:"已停止生成，可点重试"};
@@ -1111,7 +1164,7 @@ if(viewTaskId===task.id) renderCards();
 return;
 }
 task.results[slot.id]={status:"doing"};
-setProgress(task,"第 2 步：正在生成第 "+(i+1)+"/6 张「"+slotLabel(slot,task)+"」…",10+(i/6)*88);
+setProgress(task,"第 2 步：正在生成第 "+(i+1)+"/"+total+" 张「"+slotLabel(slot,task)+"」…",10+(i/total)*88);
 renderTaskView();
 return generateOne(key,task,slot).then(function(src){
 task.results[slot.id]={status:"done",src:src};
@@ -1119,23 +1172,23 @@ task.results[slot.id]={status:"done",src:src};
 task.results[slot.id]={status:"fail",error:errText(e)};
 }).then(function(){
 finished++;
-setProgress(task,"已完成 "+finished+"/6 张",10+(finished/6)*88);
+setProgress(task,"已完成 "+finished+"/"+total+" 张",10+(finished/total)*88);
 renderTaskView();
 });
 });
 });
 return chain;
 }).then(function(){
-var okCount=taskDoneCount(task);
-task.status=stopCurrentFlag?"stopped":(okCount===6?"done":"failed");
-setProgress(task,okCount===6?"整套 6 张全部生成完成 🎉":("生成结束：成功 "+okCount+" 张，失败 "+(6-okCount)+" 张，可单独重试"),100);
+var okCount=taskDoneCount(task), totalCount=taskTotal(task);
+task.status=stopCurrentFlag?"stopped":(okCount===totalCount?"done":"failed");
+setProgress(task,okCount===totalCount?("所选 "+totalCount+" 张全部生成完成 🎉"):("生成结束：成功 "+okCount+" 张，失败 "+(totalCount-okCount)+" 张，可单独重试"),100);
 if(okCount>0) toast("「"+task.productName+"」生成完成，记得下载原图保存");
 persistTask(task);
 }).catch(function(e){
 task.status="stopped";
 setProgress(task,"已停止",0);
-SLOTS.forEach(function(s){
-if(task.results[s.id].status==="waiting"||task.results[s.id].status==="doing")
+taskSlots(task).forEach(function(s){
+if(task.results[s.id]&& (task.results[s.id].status==="waiting"||task.results[s.id].status==="doing"))
 task.results[s.id]={status:"fail",error:"已停止生成，可点重试"};
 });
 persistTask(task);
@@ -1157,6 +1210,12 @@ drop.scrollIntoView({behavior:"smooth",block:"center"}); return;
 }
 var name=$("productName").value.trim();
 if(!name){ showNotice("请填写产品名称。","warn"); $("productName").focus(); return;}
+var selIds=selectedSlotIds();
+if(!selIds.length){
+showNotice("请至少勾选 1 张要生成的图（主图、场景图等）。","warn");
+$("slotPicker").scrollIntoView({behavior:"smooth",block:"center"});
+return;
+}
 var task={
 id:"t"+Date.now()+"_"+Math.random().toString(36).slice(2,7),
 productName:name,
@@ -1165,23 +1224,43 @@ sizeInfo:$("sizeInfo").value.trim(),
 notes:$("notes").value.trim(),
 file:draft.file, dataUrl:draft.dataUrl, analysisDataUrl:draft.analysisDataUrl,
 prompts:{}, listing:null, analysis:"",
-results:{}, status:"queued", progressText:"排队等待中", progressPct:0,
+results:{}, status:"queued", progressText:"排队等待中", progressPct:0, selectedSlots:selIds,
 createdAt:Date.now()
 };
-SLOTS.forEach(function(s){ task.results[s.id]={status:"waiting"};});
+taskSlots(task).forEach(function(s){ task.results[s.id]={status:"waiting"};});
 tasks.push(task);
 var wasBusy=isBusy();
 viewTaskId=task.id;
 clearFormForNext();
-showNotice(wasBusy?("「"+name+"」已加入队列，当前任务完成后自动开始。你可以继续上传下一个产品。"):"","ok");
+showNotice(wasBusy?("「"+name+"」已加入队列（所选 "+selIds.length+" 张），当前任务完成后自动开始。你可以继续上传下一个产品。"):"","ok");
 enqueue({type:"set",taskId:task.id});
 renderTaskView();
 });
 
+/* ---------- 选图控件 ---------- */
+document.querySelectorAll(".slot-check").forEach(function(c){
+c.addEventListener("change",updateGenBtn);
+});
+$("slotAllBtn").addEventListener("click",function(){
+document.querySelectorAll(".slot-check").forEach(function(c){ c.checked=true; });
+updateGenBtn();
+});
+$("slotMainOnlyBtn").addEventListener("click",function(){
+document.querySelectorAll(".slot-check").forEach(function(c){ c.checked=(c.value==="main"); });
+updateGenBtn();
+});
+$("slotClearBtn").addEventListener("click",function(){
+document.querySelectorAll(".slot-check").forEach(function(c){ c.checked=false; });
+updateGenBtn();
+});
+$("sizeInfo").addEventListener("input",updateSecondSlotLabel);
+
 /* ---------- init ---------- */
 loadKey();
 renderHistory();
+updateSecondSlotLabel();
 renderTaskView();
+updateGenBtn();
 })();
 </script>
 </body>
