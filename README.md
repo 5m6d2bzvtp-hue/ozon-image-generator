@@ -1,1 +1,3 @@
-# ozon-image-generator
+# Ozon 套图生成器
+
+上传商品参考图，自动生成整套 Ozon 商品图。每位使用者填自己的 ImAgen 密钥，费用走自己账户。
