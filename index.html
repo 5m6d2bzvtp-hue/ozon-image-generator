@@ -204,6 +204,9 @@ footer{margin-top:26px;text-align:center;color:var(--muted);font-size:12.5px;lin
 .queue-item.viewing{border-color:var(--blue2);box-shadow:0 0 0 1px var(--blue2)}
 .queue-item .qmeta{color:var(--muted);font-size:12.5px}
 .queue-item .qbtns{display:flex;gap:6px;flex:none}
+.recover-box{display:none;margin-bottom:16px;background:var(--warn-bg);color:var(--warn-ink);border:1px solid var(--line);border-radius:13px;padding:13px 15px;font-size:13.5px}
+.recover-box h3{margin:0 0 6px;font-size:14.5px}
+.recover-box .rbtns{display:flex;gap:8px;flex-wrap:wrap;margin-top:11px}
 .modal .close{
 position:absolute;top:16px;right:16px;width:44px;height:44px;border-radius:50%;
 border:none;background:var(--yellow);color:var(--yellow-ink);font-size:20px;font-weight:900;
@@ -223,7 +226,7 @@ pointer-events:none;transition:.25s;z-index:60;max-width:92vw;text-align:center;
 <!-- ===== 密钥 ===== -->
 <section class="keybar" aria-label="ImAgen 密钥">
 <h1>Ozon 套图生成器 <span class="accent">· Tz出品</span></h1>
-<div class="version-note">版本 2026-12-17 · 预览修复版</div>
+<div class="version-note">版本 2026-12-17 · 预览修复+防丢失版</div>
 <p>上传一张商品参考图，自动分析卖点并生成 Ozon 商品图，可自由勾选要生成的图（主图、优势/尺寸图、场景图、细节图、痛点对比图、深色副图，默认全选 6 张），附俄语上架文案。打开就能用，不用安装。</p>
 <div class="keyrow">
 <div class="field">
@@ -296,13 +299,14 @@ pointer-events:none;transition:.25s;z-index:60;max-width:92vw;text-align:center;
 <button class="btn gen-btn" id="stopBtn" type="button" style="display:none;margin-top:10px">⏹ 停止当前任务</button>
 <button class="btn gen-btn" id="clearQueueBtn" type="button" style="display:none;margin-top:10px">清空排队（不影响当前任务）</button>
 <div class="notice" id="formNotice" role="alert"></div>
-<div class="hint" style="margin-top:12px">生成顺序：先深度分析产品卖点与隐藏卖点，再逐张出图。生成期间请不要关闭页面。<b>生成中可以继续上传下一个产品点「加入队列」</b>，队列会按顺序逐个生成，不用等当前套图完成。哪张不满意可以单独重新生成，也会排进队列。</div>
+<div class="hint" style="margin-top:12px">生成顺序：先深度分析产品卖点与隐藏卖点，再逐张出图。生成期间尽量不要关闭页面；万一误关或刷新，重新打开本页（同一设备、同一浏览器）可恢复未完成任务，已生成的图不会丢，点「继续生成」只接着生成没完成的。<b>生成中可以继续上传下一个产品点「加入队列」</b>，队列会按顺序逐个生成，不用等当前套图完成。哪张不满意可以单独重新生成，也会排进队列。</div>
 </section>
 
 <!-- ===== 结果 ===== -->
 <section class="panel" aria-label="生成结果">
 <h2><span class="step-num">2</span>生成结果</h2>
 
+<div class="recover-box" id="recoverBox" role="alert"></div>
 <div class="queue-box" id="queueBox"></div>
 
 <div class="progress" id="progress">
@@ -315,7 +319,7 @@ pointer-events:none;transition:.25s;z-index:60;max-width:92vw;text-align:center;
 <button class="btn btn-sm" id="zipBtn" type="button">打包下载（ZIP）</button>
 <button class="btn" id="retryFailedBtn" type="button" style="display:none">重试失败的图片</button>
 </div>
-<div class="hint" id="downloadHint" style="display:none;margin:-6px 0 14px">点「下载全部图片」会逐张下载图片文件；浏览器可能弹窗询问是否允许多个文件下载，请点「允许」。图片在浏览器的下载文件夹里，可全选后直接拖到微信群发送。</div>
+<div class="hint" id="downloadHint" style="display:none;margin:-6px 0 14px">点「下载全部图片」会逐张下载图片文件；浏览器可能弹窗询问是否允许多个文件下载，请点「允许」。图片在浏览器的下载文件夹里，可全选后直接拖到微信群发送。已完成未下载的图片会保存在本机（刷新不丢），整套下载完成后自动清除保存。</div>
 
 <div class="analysis" id="analysisBox"></div>
 <div class="cards" id="cards" style="display:none"></div>
@@ -357,13 +361,13 @@ pointer-events:none;transition:.25s;z-index:60;max-width:92vw;text-align:center;
 <section class="panel" aria-label="历史记录">
 <h2><span class="step-num">↺</span>历史记录（本机）</h2>
 <div id="historyList"><p class="muted">暂无记录。生成过的产品会出现在这里，方便回看文案。</p></div>
-<div class="hint">历史只存在这台设备的浏览器里。图片体积大，历史里只保留压缩预览，<b>生成完请及时下载原图</b>；清除浏览器数据会一并清掉历史和密钥。</div>
+<div class="hint">历史只存在这台设备的浏览器里。图片体积大，历史里只保留压缩预览；未完成和已完成未下载的任务会保存在本机，刷新或误关后重新打开可恢复，整套下载（下载全部图片或打包 ZIP）后自动清除保存，<b>仍建议生成完及时下载原图</b>；清除浏览器数据会一并清掉历史、保存的任务和密钥。</div>
 </section>
 </div>
 
 <footer>
 图片由你自己的 ImAgen 账户生成（分析模型按你的密钥自动匹配 · 生图模型 gpt-image-2），接口只连接 aimgen.tech。<br>
-AI 生成图请核对产品外观与俄语文案后再上架；材质、容量等参数未确认前不要写进商品页。<br>版本 2026-12-17 · 预览修复版
+AI 生成图请核对产品外观与俄语文案后再上架；材质、容量等参数未确认前不要写进商品页。<br>版本 2026-12-17 · 预览修复+防丢失版
 </footer>
 </div>
 
@@ -399,6 +403,8 @@ var queue = [];        // op: {type:"set"|"regen", taskId, slotId?}
 var currentOp = null;  // 正在执行的操作
 var viewTaskId = null; // 当前查看的任务（与正在生成的任务解耦）
 var aborter = null;    // 当前请求的 AbortController
+var persistChains = {}; // IndexedDB 按任务串行写入，避免旧状态覆盖新状态
+var idbPromise = null, idbFailed = false;
 var stopCurrentFlag = false;
 function getTask(id){ return tasks.filter(function(x){return x.id===id;})[0]||null; }
 function viewedTask(){ return getTask(viewTaskId); }
@@ -754,14 +760,18 @@ return generateOne(key,task,slot).catch(function(e){
 var stopped=stopCurrentFlag||(e&&e.name==="AbortError"&&stopCurrentFlag);
 if(stopped||(e&&e.nonRetryable)||attempt>=3) throw e;
 var retryNo=attempt; /* 第 1/2 次自动重试 */
-task.results[slot.id]={status:"retrying",attempt:retryNo,error:errText(e)};
+var prevR=task.results[slot.id]||{};
+task.results[slot.id]={status:"retrying",attempt:retryNo,error:errText(e),src:prevR.src||null,previewOnly:!!prevR.previewOnly};
+saveTask(task);
 if(onRetry) onRetry(retryNo,e);
 if(viewTaskId===task.id) renderCards();
 return sleepMs(retryNo===1?3000:6000).then(function(){
 if(stopCurrentFlag){
 var se=new Error("已停止"); se.name="AbortError"; throw se;
 }
-task.results[slot.id]={status:"doing",attempt:retryNo+1};
+var prevR2=task.results[slot.id]||{};
+task.results[slot.id]={status:"doing",attempt:retryNo+1,src:prevR2.src||null,previewOnly:!!prevR2.previewOnly};
+saveTask(task);
 if(viewTaskId===task.id) renderCards();
 return tryOnce();
 });
@@ -813,7 +823,7 @@ thumb='<div class="state">⚠️<br>'+(queued?esc(qText):"这张没生成成功"
 errHtml='<div class="errtext">'+esc(r.error||"未知错误")+'</div>';
 actions='<button class="btn btn-yellow" data-act="regen" data-slot="'+slot.id+'" type="button">'+(queued?"已排队，等待重做":"重试这张")+'</button>';
 }else{
-badge='<span class="badge">'+(task.status==="queued"?"排队等待中":"等待中")+'</span>';
+badge='<span class="badge">'+(task.status==="queued"?"排队等待中":(task.status==="recovered"?"已恢复待继续":"等待中"))+'</span>';
 thumb='<div class="state">第 '+(i+1)+' 张<br>'+esc(slotLabel(slot,task))+'</div>';
 }
 return '<div class="card"><div class="thumb">'+thumb+'</div>'+
@@ -898,10 +908,24 @@ a.href=URL.createObjectURL(blob); a.download=name;
 document.body.appendChild(a); a.click(); a.remove();
 setTimeout(function(){URL.revokeObjectURL(a.href);},4000);
 }
+/* 记录已下载的槽位；整套（所选全部）都下载齐且没有待重做的图时，清除本机保存的原图。
+   只下载了其中几张（或还有失败/未完成）时保留保存，刷新后仍可恢复。 */
+function markDownloaded(task,slotIds){
+if(!task||!slotIds||!slotIds.length) return;
+task.downloadedSlots=task.downloadedSlots||[];
+slotIds.forEach(function(id){ if(task.downloadedSlots.indexOf(id)<0) task.downloadedSlots.push(id); });
+if(taskAllDone(task)&&pendingRegenSlots(task).length===0&&
+taskSlots(task).every(function(x){return task.downloadedSlots.indexOf(x.id)>=0;}))
+clearPersistedSaved(task);
+else saveTask(task);
+}
 function downloadSlot(task,slot){
 var r=task.results[slot.id];
 if(!r||!r.src) return;
-srcToBlob(r.src).then(function(blob){ saveBlob(blob,slotFile(slot,task));})
+srcToBlob(r.src).then(function(blob){
+saveBlob(blob,slotFile(slot,task));
+markDownloaded(task,[slot.id]);
+})
 .catch(function(){ window.open(r.src,"_blank"); toast("已在新窗口打开图片，长按或右键保存");});
 }
 function imageFileName(task,slot,blob){
@@ -924,11 +948,11 @@ toast("将下载已完成的 "+done.length+" 张（共 "+slots.length+" 张，"+
 else
 toast("开始下载 "+done.length+" 张图片，如浏览器弹窗询问允许多个文件下载，请点允许",4200);
 var btn=this; btn.disabled=true; var oldText=btn.textContent; btn.textContent="下载中…";
-var chain=Promise.resolve(), ok=0;
+var chain=Promise.resolve(), ok=0, downloadedIds=[];
 done.forEach(function(slot,i){
 chain=chain.then(function(){
 return srcToBlob(task.results[slot.id].src).then(function(blob){
-saveBlob(blob,imageFileName(task,slot,blob)); ok++;
+saveBlob(blob,imageFileName(task,slot,blob)); ok++; downloadedIds.push(slot.id);
 }).catch(function(){
 window.open(task.results[slot.id].src,"_blank");
 }).then(function(){ return i<done.length-1?sleepMs(600):null; });
@@ -936,6 +960,7 @@ window.open(task.results[slot.id].src,"_blank");
 });
 chain.then(function(){
 btn.disabled=false; btn.textContent=oldText;
+markDownloaded(task,downloadedIds);
 toast("已触发下载 "+ok+" 张图片，在下载文件夹里全选即可拖到微信群发送",4200);
 });
 });
@@ -964,6 +989,7 @@ folder.file("上架文案.txt",
 return zip.generateAsync({type:"blob"});
 }).then(function(blob){
 saveBlob(blob,(task.productName||"ozon")+"-套图.zip");
+markDownloaded(task,done.map(function(s){return s.id;}));
 toast("已打包下载 "+done.length+" 张图");
 }).catch(function(){ toast("打包失败，请逐张下载");})
 .then(function(){ btn.disabled=false; btn.textContent="打包下载（ZIP）";});
@@ -1042,6 +1068,7 @@ list[0]=entry; saveHistory(list);
 toast("本机存储已满，历史只保留了文案，请及时下载原图");
 }
 renderHistory();
+saveTask(task);
 });
 }
 function renderHistory(){
@@ -1078,6 +1105,7 @@ id:h.id, productName:h.name, qty:h.qty, sizeInfo:h.size||"", notes:h.notes||"",
 file:null, dataUrl:null, analysisDataUrl:null,
 analysis:h.analysis||"", prompts:h.prompts||{}, listing:h.listing,
 results:{}, status:"done", progressText:"", progressPct:null, createdAt:h.time||Date.now(),
+persistable:false, persistCleared:true, recovered:false, downloadedSlots:[],
 selectedSlots:(Array.isArray(h.selectedSlots)&&h.selectedSlots.length)?h.selectedSlots.slice():null
 };
 taskSlots(task).forEach(function(slot){
@@ -1092,21 +1120,262 @@ showNotice("这是历史记录，图片为压缩预览。想重新生成某张�
 window.scrollTo({top:0,behavior:"smooth"});
 });
 
+/* ---------- 队列防丢失：IndexedDB 持久化与恢复 ----------
+   未完成任务（排队/生成中/失败/已停止）和已完成但未下载的任务都存进 IndexedDB，
+   参考图与已生成原图体积大，不用 localStorage（密钥和历史仍走 localStorage，不动）。
+   已完成任务保留保存记录，直到下载全部图片/打包下载整套、逐张下载齐，或手动「清除保存」——
+   优先保证已生成未下载的图刷新后不丢；代价是下次打开会提示已完成任务待下载/清除。
+   IndexedDB 不可用或写入失败时静默降级为原来的内存队列，不阻断生成。 */
+function taskAllDone(task){
+var slots=taskSlots(task);
+return slots.length>0&&slots.every(function(s){return task.results[s.id]&&task.results[s.id].status==="done";});
+}
+function pendingRegenSlots(task){
+var out=[];
+function add(id){ if(id&&out.indexOf(id)<0) out.push(id); }
+(task._recoveredRegens||[]).forEach(add);
+if(currentOp&&currentOp.type==="regen"&&currentOp.taskId===task.id) add(currentOp.slotId);
+queue.forEach(function(op){ if(op.type==="regen"&&op.taskId===task.id) add(op.slotId); });
+return out;
+}
+function isCompletedSaved(task){
+return !!(task.persistable&&!task.persistCleared&&task.status!=="cancelled"&&
+taskAllDone(task)&&pendingRegenSlots(task).length===0);
+}
+function idbOpen(){
+if(idbFailed) return Promise.reject(new Error("indexeddb unavailable"));
+if(idbPromise) return idbPromise;
+var factory=null;
+try{ factory=(typeof indexedDB!=="undefined")?indexedDB:null; }catch(e){}
+if(!factory){ idbFailed=true; return Promise.reject(new Error("indexeddb unavailable")); }
+idbPromise=new Promise(function(resolve,reject){
+var req;
+try{ req=factory.open("ozon-queue-persist",1); }
+catch(e){ idbFailed=true; reject(e); return; }
+req.onupgradeneeded=function(){
+var db=req.result;
+if(db&&db.objectStoreNames&&!db.objectStoreNames.contains("tasks"))
+db.createObjectStore("tasks",{keyPath:"id"});
+};
+req.onsuccess=function(){ resolve(req.result); };
+req.onerror=function(){ idbFailed=true; reject(req.error||new Error("indexeddb open failed")); };
+});
+idbPromise.catch(function(){ idbPromise=null; });
+return idbPromise;
+}
+function idbTransact(mode,fn){
+return idbOpen().then(function(db){
+return new Promise(function(resolve,reject){
+var tx,req,result;
+try{ tx=db.transaction("tasks",mode); req=fn(tx.objectStore("tasks")); }
+catch(e){ reject(e); return; }
+req.onsuccess=function(){ result=req.result; };
+req.onerror=function(){ reject(req.error||new Error("indexeddb request failed")); };
+tx.oncomplete=function(){ resolve(result); };
+tx.onerror=function(){ reject(tx.error||new Error("indexeddb transaction failed")); };
+tx.onabort=function(){ reject(tx.error||new Error("indexeddb transaction aborted")); };
+});
+}).catch(function(){ return null; }); /* 静默降级：保存失败不报错、不阻断生成 */
+}
+function chainPersist(id,fn){
+persistChains[id]=(persistChains[id]||Promise.resolve()).then(fn).catch(function(){});
+return persistChains[id];
+}
+function serializeTask(task){
+var results={};
+Object.keys(task.results||{}).forEach(function(slotId){
+var r=task.results[slotId]||{};
+results[slotId]={status:r.status||"waiting",src:r.src||null,error:r.error||"",previewOnly:!!r.previewOnly};
+});
+var regens=pendingRegenSlots(task);
+return {
+id:task.id, productName:task.productName, qty:task.qty, sizeInfo:task.sizeInfo||"",
+notes:task.notes||"", selectedSlots:taskSlots(task).map(function(x){return x.id;}),
+dataUrl:task.dataUrl||null, analysisDataUrl:task.analysisDataUrl||null,
+fileName:(task.file&&task.file.name)||"reference.png",
+fileType:(task.file&&task.file.type)||"image/png",
+prompts:task.prompts||{}, listing:task.listing||null, analysis:task.analysis||"",
+results:results, status:task.status, progressText:task.progressText||"",
+progressPct:task.progressPct, createdAt:task.createdAt||Date.now(),
+downloadedSlots:(task.downloadedSlots||[]).slice(),
+needsSet:!taskAllDone(task), pendingRegens:regens,
+completed:taskAllDone(task)&&regens.length===0, savedAt:Date.now()
+};
+}
+function saveTask(task){
+if(!task||!task.persistable) return;
+if(task.status==="cancelled"){ deletePersisted(task.id); return; }
+var completed=taskAllDone(task)&&pendingRegenSlots(task).length===0;
+if(task.persistCleared&&completed) return; /* 已下载/已清除保存的完成任务不再写回 */
+if(task.persistCleared&&!completed) task.persistCleared=false; /* 又变成未完成，重新保存 */
+var record;
+try{ record=JSON.parse(JSON.stringify(serializeTask(task))); }catch(e){ return; }
+chainPersist(task.id,function(){
+return idbTransact("readwrite",function(store){ return store.put(record); });
+});
+}
+function deletePersisted(id){
+if(!id) return;
+chainPersist(id,function(){
+return idbTransact("readwrite",function(store){ return store.delete(id); });
+});
+}
+function clearPersistedSaved(task){
+if(!task) return;
+task.persistCleared=true;
+deletePersisted(task.id);
+renderQueue();
+}
+function dataUrlToFile(dataUrl,name,type){
+try{
+var parts=String(dataUrl).split(",");
+var mime=type||((parts[0].match(/:(.*?);/)||[])[1])||"image/png";
+var bin=atob(parts[1]||""), arr=new Uint8Array(bin.length);
+for(var i=0;i<bin.length;i++) arr[i]=bin.charCodeAt(i);
+try{ return new File([arr],name||"reference.png",{type:mime}); }
+catch(e){ var b=new Blob([arr],{type:mime}); b.name=name||"reference.png"; return b; }
+}catch(e){ return null; }
+}
+function recoveredTasks(){ return tasks.filter(function(t){return t.recovered;}); }
+function recoveredUnfinished(){
+return recoveredTasks().filter(function(t){return !taskAllDone(t)||pendingRegenSlots(t).length>0;});
+}
+function renderRecoverBox(){
+var box=$("recoverBox"); if(!box) return;
+var rec=recoveredTasks();
+if(!rec.length){ box.style.display="none"; box.innerHTML=""; return; }
+var unfinished=recoveredUnfinished().length;
+var completed=rec.length-unfinished;
+var names=rec.map(function(t){return "「"+esc(t.productName)+"」";}).join("、");
+var title=unfinished?("已恢复 "+unfinished+" 个未完成任务"):("已恢复 "+completed+" 个已完成任务");
+var detail="";
+if(unfinished) detail+="上次刷新/关闭前没生成完的任务已找回："+names+"。已生成的图不会重复生成，点「继续生成」只生成没完成的那几张（会调用接口、产生费用，不点不会自动续跑）。";
+if(completed) detail+=(detail?"<br>":"")+"另有 "+completed+" 个已完成任务的图片还保存在本机，可在下方查看下载；整套下载（下载全部图片或打包 ZIP）后会自动清除保存。";
+box.style.display="block";
+box.innerHTML="<h3>♻️ "+title+"</h3><div>"+detail+"</div>"+
+'<div class="rbtns">'+
+(unfinished?'<button class="btn btn-yellow btn-sm" data-recover-act="continue" type="button">▶ 继续生成未完成的图</button>':"")+
+'<button class="btn btn-sm" data-recover-act="discard" type="button">'+
+(unfinished?"放弃并清除恢复任务":"清除已保存结果")+"</button></div>";
+}
+function continueRecovered(){
+var unfinished=recoveredUnfinished();
+if(!unfinished.length) return;
+if(!getKey()){ needKey(); toast("填好密钥后再点「继续生成」"); return; }
+var started=0;
+unfinished.forEach(function(task){
+if(!task.file&&task.dataUrl) task.file=dataUrlToFile(task.dataUrl,task.fileName,task.fileType);
+if(!task.file){
+toast("「"+task.productName+"」的参考图恢复失败，请重新上传后再生成");
+return;
+}
+var regens=(task._recoveredRegens||[]).slice();
+task._recoveredRegens=[];
+task.recovered=false;
+if(!taskAllDone(task)){
+task.status="queued"; task.progressText="排队等待中"; task.progressPct=0;
+enqueue({type:"set",taskId:task.id}); started++;
+regens.forEach(function(slotId){
+var r=task.results[slotId];
+if(r&&r.status==="done") enqueue({type:"regen",taskId:task.id,slotId:slotId});
+});
+}else{
+task.status="done";
+regens.forEach(function(slotId){ enqueue({type:"regen",taskId:task.id,slotId:slotId}); started++; });
+}
+saveTask(task);
+});
+if(started) toast("已继续生成：只生成没完成的那几张，已完成的不重复生成");
+renderTaskView();
+}
+function discardRecovered(){
+var rec=recoveredTasks();
+if(!rec.length) return;
+if(currentOp&&rec.some(function(t){return t.id===currentOp.taskId;})){
+toast("正在生成的任务不能放弃，请先停止当前任务"); return;
+}
+if(typeof confirm==="function"&&
+!confirm("放弃并清除这 "+rec.length+" 个恢复任务？已生成的图和未完成的进度都会从本机保存中删除（历史记录里的预览和文案不受影响）。")) return;
+var ids={};
+rec.forEach(function(t){ ids[t.id]=true; deletePersisted(t.id); });
+queue=queue.filter(function(op){ return !ids[op.taskId]; });
+tasks=tasks.filter(function(t){ return !ids[t.id]; });
+if(viewTaskId&&ids[viewTaskId]) viewTaskId=tasks.length?tasks[tasks.length-1].id:null;
+renderTaskView();
+toast("已清除恢复任务");
+}
+$("recoverBox").addEventListener("click",function(e){
+var btn=e.target.closest("[data-recover-act]"); if(!btn) return;
+var act=btn.getAttribute("data-recover-act");
+if(act==="continue") continueRecovered();
+if(act==="discard") discardRecovered();
+});
+function restorePersistedTasks(){
+return idbTransact("readonly",function(store){ return store.getAll(); }).then(function(records){
+if(!records||!records.length) return;
+records.slice().sort(function(a,b){return (a.createdAt||0)-(b.createdAt||0);}).forEach(function(rec){
+if(!rec||!rec.id||getTask(rec.id)) return;
+var task={
+id:rec.id, productName:rec.productName||"未命名产品", qty:rec.qty||1,
+sizeInfo:rec.sizeInfo||"", notes:rec.notes||"",
+file:rec.dataUrl?dataUrlToFile(rec.dataUrl,rec.fileName,rec.fileType):null,
+fileName:rec.fileName||"reference.png", fileType:rec.fileType||"image/png",
+dataUrl:rec.dataUrl||null, analysisDataUrl:rec.analysisDataUrl||rec.dataUrl||null,
+prompts:rec.prompts||{}, listing:rec.listing||null, analysis:rec.analysis||"",
+results:{}, status:"recovered", progressText:"已恢复，等待继续生成", progressPct:0,
+selectedSlots:(Array.isArray(rec.selectedSlots)&&rec.selectedSlots.length)?rec.selectedSlots.slice():null,
+createdAt:rec.createdAt||Date.now(), persistable:true, persistCleared:false,
+recovered:true, downloadedSlots:Array.isArray(rec.downloadedSlots)?rec.downloadedSlots.slice():[],
+_recoveredRegens:(Array.isArray(rec.pendingRegens)?rec.pendingRegens:[]).filter(function(id){
+return SLOTS.some(function(s){return s.id===id;});
+})
+};
+taskSlots(task).forEach(function(slot){
+var r=(rec.results&&rec.results[slot.id])||{status:"waiting"};
+if(r.status==="doing"||r.status==="retrying") r={status:r.src?"done":"waiting",src:r.src||null,previewOnly:!!r.previewOnly};
+task.results[slot.id]={status:r.status||"waiting",src:r.src||null,error:r.error||"",previewOnly:!!r.previewOnly};
+});
+if(taskAllDone(task)&&task._recoveredRegens.length===0){
+task.status="done"; task.progressText="已完成，等待下载"; task.progressPct=100;
+}
+tasks.push(task);
+});
+var rec=recoveredTasks();
+if(!rec.length) return;
+var first=recoveredUnfinished()[0]||rec[0];
+viewTaskId=first.id;
+renderTaskView();
+toast(recoveredUnfinished().length?
+("已恢复 "+recoveredUnfinished().length+" 个未完成任务，点「继续生成」接着生成"):
+("已恢复 "+rec.length+" 个已完成任务，可直接下载"));
+}).catch(function(){});
+}
+/* 生成/排队时刷新或关闭先弹浏览器原生确认；空闲（含已恢复待继续、已完成已保存）不拦截 */
+window.addEventListener("beforeunload",function(e){
+tasks.forEach(function(t){ saveTask(t); }); /* 尽力把最新状态落盘（异步，不保证完成） */
+if(isBusy()){
+e.preventDefault();
+e.returnValue="正在生成，确定要离开吗？未完成任务已保存在本机，重新打开可恢复继续。";
+}
+});
+
 /* ---------- generation queue ---------- */
 function taskStatusText(task){
 if(currentOp&&currentOp.taskId===task.id) return currentOp.type==="regen"?"正在重新生成":"正在生成";
 if(queue.some(function(op){return op.taskId===task.id;})) return "排队中";
-return {queued:"排队中",generating:"生成中",done:"已完成",failed:"失败",stopped:"已停止",cancelled:"已取消"}[task.status]||task.status;
+return {queued:"排队中",generating:"生成中",recovered:"已恢复待继续",done:"已完成",failed:"失败",stopped:"已停止",cancelled:"已取消"}[task.status]||task.status;
 }
 function taskDoneCount(task){
 return taskSlots(task).filter(function(s){return task.results[s.id]&&task.results[s.id].status==="done";}).length;
 }
 function renderQueue(){
+renderRecoverBox();
 var box=$("queueBox");
 var active=tasks.filter(function(task){
 return (currentOp&&currentOp.taskId===task.id)||
 queue.some(function(op){return op.taskId===task.id;})||
-task.status==="queued"||task.status==="generating";
+task.status==="queued"||task.status==="generating"||task.status==="recovered"||
+isCompletedSaved(task);
 });
 /* 按钮文案：空闲时直接生成，忙碌时加入队列 */
 updateGenBtn();
@@ -1114,22 +1383,42 @@ $("stopBtn").style.display=currentOp?"block":"none";
 $("clearQueueBtn").style.display=queue.length?"block":"none";
 if(!active.length){ box.style.display="none"; box.innerHTML=""; return; }
 var queuedCount=queue.length;
+var recoveredCount=active.filter(function(t){return t.status==="recovered";}).length;
+var savedCount=active.filter(function(t){return isCompletedSaved(t);}).length;
+var title=(currentOp||queuedCount)?"生成队列":"已保存的任务（刷新不丢）";
 box.style.display="block";
-box.innerHTML="<h3>生成队列"+(currentOp?" · 正在生成 1 个":"")+(queuedCount?(" · 后面排队 "+queuedCount+" 个操作"):"")+"</h3>"+
+box.innerHTML="<h3>"+title+(currentOp?" · 正在生成 1 个":"")+(queuedCount?(" · 后面排队 "+queuedCount+" 个操作"):"")+
+(recoveredCount?(" · 已恢复待继续 "+recoveredCount+" 个"):"")+
+(savedCount?(" · 已完成已保存 "+savedCount+" 个"):"")+"</h3>"+
 active.map(function(task){
 var isCurrent=currentOp&&currentOp.taskId===task.id;
 var pos=queue.findIndex(function(op){return op.taskId===task.id;});
-var meta=isCurrent?(task.progressText||"生成中"):("排队第 "+(pos+1)+" 位");
-var removable=!isCurrent&&queue.some(function(op){return op.taskId===task.id;});
+var completedSaved=isCompletedSaved(task)&&!isCurrent&&pos<0;
+var meta;
+if(isCurrent) meta=task.progressText||"生成中";
+else if(task.status==="recovered") meta="已恢复 · 点上方「继续生成」只生成没完成的那几张";
+else if(completedSaved) meta="已完成 · 图片已保存到本机，刷新不丢；整套下载后自动清除保存";
+else meta="排队第 "+(pos+1)+" 位";
+var removable=!isCurrent&&(queue.some(function(op){return op.taskId===task.id;})||task.status==="recovered");
+var btns="";
+if(removable) btns+='<button class="btn btn-sm" data-remove-task="'+esc(task.id)+'" type="button">'+(task.status==="recovered"?"放弃这个任务":"移出队列")+"</button>";
+if(completedSaved) btns+='<button class="btn btn-sm" data-clear-saved="'+esc(task.id)+'" type="button">清除保存</button>';
 return '<div class="queue-item'+(viewTaskId===task.id?" viewing":"")+'" data-view-task="'+esc(task.id)+'">'+
 '<div><b>'+esc(task.productName)+'</b> · '+esc(task.qty)+' 件 '+
-'<span class="badge '+(isCurrent?"doing":"")+'">'+taskStatusText(task)+'</span>'+
+'<span class="badge '+(isCurrent?"doing":(completedSaved?"done":""))+'">'+taskStatusText(task)+'</span>'+
 '<div class="qmeta">'+esc(meta)+' · 已完成 '+taskDoneCount(task)+'/'+taskTotal(task)+' 张，点击查看</div></div>'+
-(removable?'<div class="qbtns"><button class="btn btn-sm" data-remove-task="'+esc(task.id)+'" type="button">移出队列</button></div>':"")+
+(btns?'<div class="qbtns">'+btns+'</div>':"")+
 '</div>';
 }).join("");
 }
 $("queueBox").addEventListener("click",function(e){
+var cs=e.target.closest("[data-clear-saved]");
+if(cs){
+e.stopPropagation();
+var ct=getTask(cs.getAttribute("data-clear-saved"));
+if(ct){ clearPersistedSaved(ct); toast("已清除本机保存（当前页面里的图和历史预览还在，刷新后不再恢复原图）"); }
+return;
+}
 var rm=e.target.closest("[data-remove-task]");
 if(rm){
 e.stopPropagation();
@@ -1142,13 +1431,14 @@ if(item){ viewTaskId=item.getAttribute("data-view-task"); renderTaskView(); }
 function removeQueuedTask(taskId){
 var task=getTask(taskId);
 queue=queue.filter(function(op){return op.taskId!==taskId;});
-if(task&&task.status==="queued"){
-task.status="cancelled";
+if(task&&(task.status==="queued"||task.status==="recovered")){
+task.status="cancelled"; task.recovered=false; task._recoveredRegens=[];
 taskSlots(task).forEach(function(s){
 if(task.results[s.id]&&task.results[s.id].status==="waiting")
 task.results[s.id]={status:"fail",error:"已移出队列，未生成"};
 });
-}
+deletePersisted(task.id);
+}else if(task) saveTask(task); /* 只是取消了排队的单张重做时，保留已完成保存 */
 renderTaskView(); toast("已移出队列");
 }
 $("clearQueueBtn").addEventListener("click",function(){
@@ -1163,7 +1453,8 @@ taskSlots(task).forEach(function(s){
 if(task.results[s.id]&&task.results[s.id].status==="waiting")
 task.results[s.id]={status:"fail",error:"已清空队列，未生成"};
 });
-}
+deletePersisted(task.id);
+}else if(task) saveTask(task);
 });
 renderTaskView(); toast("排队已清空，当前任务不受影响");
 });
@@ -1176,6 +1467,7 @@ toast("正在停止当前任务，队列里的下一个会自动开始…");
 
 function enqueue(op){
 queue.push(op);
+saveTask(getTask(op.taskId));
 renderQueue();
 processQueue();
 }
@@ -1190,6 +1482,7 @@ renderTaskView();
 var run=(op.type==="regen")?runRegenOp(op,task):runSetOp(task);
 run.then(function(){
 currentOp=null; aborter=null;
+saveTask(task);
 renderTaskView();
 processQueue();
 });
@@ -1200,6 +1493,7 @@ if(task.file) return true;
 if(draft.file){
 /* 历史任务重做：用左侧刚上传的参考图 */
 task.file=draft.file; task.dataUrl=draft.dataUrl; task.analysisDataUrl=draft.analysisDataUrl;
+task.persistable=true; task.persistCleared=false;
 return true;
 }
 toast("请先在左侧重新上传「"+task.productName+"」的参考图");
@@ -1213,6 +1507,7 @@ var already=(currentOp&&currentOp.type==="regen"&&currentOp.taskId===task.id&&cu
 queue.some(function(op){return op.type==="regen"&&op.taskId===task.id&&op.slotId===slot.id;});
 if(already){ toast("「"+slotLabel(slot,task)+"」已经在队列里了，轮到时会自动重做",3600); renderTaskView(); return; }
 if(!task.prompts[slot.id]) task.prompts=buildTemplatePrompts(task);
+task.persistable=true; task.persistCleared=false;
 var wasBusy=isBusy();
 var pos=queue.length+1;
 enqueue({type:"regen",taskId:task.id,slotId:slot.id});
@@ -1235,20 +1530,30 @@ failed.forEach(function(slot){ regenSlot(task,slot); });
 function runRegenOp(op,task){
 var slot=SLOTS.filter(function(s){return s.id===op.slotId;})[0];
 var key=getKey();
-task.results[slot.id]={status:"doing"};
+var prev=task.results[slot.id]||{};
+var prevSrc=(prev.status==="done"&&prev.src)?prev.src:null;
+task.results[slot.id]={status:"doing",src:prevSrc,previewOnly:!!prev.previewOnly};
 setProgress(task,"正在重新生成「"+slotLabel(slot,task)+"」…",50);
+saveTask(task);
 renderTaskView();
 return generateOneWithRetry(key,task,slot,function(retryNo){
 setProgress(task,"「"+slotLabel(slot,task)+"」生成失败，正在自动重试（第 "+retryNo+" 次）…",50);
 renderTaskView();
 }).then(function(src){
 task.results[slot.id]={status:"done",src:src};
+if(task.downloadedSlots) task.downloadedSlots=task.downloadedSlots.filter(function(id){return id!==slot.id;});
 toast("「"+task.productName+"」的"+slotLabel(slot,task)+"已重新生成");
 }).catch(function(e){
+if(prevSrc){
+task.results[slot.id]={status:"done",src:prevSrc,previewOnly:!!prev.previewOnly};
+showNotice("「"+task.productName+"」的"+slotLabel(slot,task)+"重新生成失败（"+errText(e)+"），已保留原来的图，可再点重试。","warn");
+}else{
 task.results[slot.id]={status:"fail",error:errText(e)};
 toast("「"+slotLabel(slot,task)+"」重新生成仍失败："+errText(e)+"，可再点重试",5200);
+}
 }).then(function(){
 if(task.status!=="generating") task.status=taskDoneCount(task)===taskTotal(task)?"done":task.status;
+saveTask(task);
 persistTask(task);
 renderTaskView();
 });
@@ -1257,9 +1562,16 @@ renderTaskView();
 function runSetOp(task){
 var key=getKey();
 task.status="generating";
-setProgress(task,"第 1 步：正在深度分析产品卖点和隐藏卖点…",6);
+var hasPrompts=taskSlots(task).every(function(s){
+return task.prompts&&typeof task.prompts[s.id]==="string"&&task.prompts[s.id].length>20;
+});
+setProgress(task,hasPrompts?"已恢复之前的分析结果，跳过分析，接着生成没完成的那几张…":"第 1 步：正在深度分析产品卖点和隐藏卖点…",6);
+saveTask(task);
 renderTaskView();
-var analysisPromise=runAnalysis(key,task).then(function(parsed){
+var analysisPromise=hasPrompts?Promise.resolve().then(function(){
+if(!task.listing) task.listing=fallbackListing(task);
+if(viewTaskId===task.id){ renderAnalysis(); renderListing(); }
+}):runAnalysis(key,task).then(function(parsed){
 task.analysis=parsed.analysis||"";
 task.prompts=parsed.prompts;
 task.listing=parsed.listing_copy||fallbackListing(task);
@@ -1271,30 +1583,39 @@ task.listing=fallbackListing(task);
 task.analysis="";
 if(viewTaskId===task.id) renderListing();
 showNotice("「"+task.productName+"」自动分析未成功（"+errText(e)+"），已改用内置模板提示词继续生图，文案为模板版，请生成后自行修改。","warn");
-});
+}).then(function(){ saveTask(task); });
 return analysisPromise.then(function(){
 var slots=taskSlots(task), total=slots.length;
 var chain=Promise.resolve(), finished=0;
 slots.forEach(function(slot,i){
 chain=chain.then(function(){
+if(task.results[slot.id]&&task.results[slot.id].status==="done"){
+finished++; /* 已完成的图跳过，不重复生成、不重复扣费 */
+setProgress(task,"已完成 "+finished+"/"+total+" 张",10+(finished/total)*88);
+return;
+}
 if(stopCurrentFlag){
 task.results[slot.id]={status:"fail",error:"已停止生成，可点重试"};
+saveTask(task);
 if(viewTaskId===task.id) renderCards();
 return;
 }
 task.results[slot.id]={status:"doing"};
 setProgress(task,"第 2 步：正在生成第 "+(i+1)+"/"+total+" 张「"+slotLabel(slot,task)+"」…",10+(i/total)*88);
+saveTask(task);
 renderTaskView();
 return generateOneWithRetry(key,task,slot,function(retryNo){
 setProgress(task,"第 "+(i+1)+"/"+total+" 张「"+slotLabel(slot,task)+"」生成失败，正在自动重试（第 "+retryNo+" 次）…",10+(i/total)*88);
 renderTaskView();
 }).then(function(src){
 task.results[slot.id]={status:"done",src:src};
+if(task.downloadedSlots) task.downloadedSlots=task.downloadedSlots.filter(function(id){return id!==slot.id;});
 }).catch(function(e){
 task.results[slot.id]={status:"fail",error:errText(e)};
 }).then(function(){
 finished++;
 setProgress(task,"已完成 "+finished+"/"+total+" 张",10+(finished/total)*88);
+saveTask(task);
 renderTaskView();
 });
 });
@@ -1307,16 +1628,18 @@ var failedNames=taskSlots(task).filter(function(s){return task.results[s.id]&&ta
 task.status=stopCurrentFlag?"stopped":(okCount===totalCount?"done":"failed");
 setProgress(task,okCount===totalCount?("所选 "+totalCount+" 张全部生成完成 🎉"):("生成结束：成功 "+okCount+" 张，失败 "+failedNames.length+" 张（"+failedNames.join("、")+"），可点「一键重试失败的图片」"),100);
 if(failedNames.length)
-toast("「"+task.productName+"」有 "+failedNames.length+" 张失败（"+failedNames.join("、")+"），点结果区上方按钮可一键重试",6000);
-else if(okCount>0) toast("「"+task.productName+"」生成完成，记得下载原图保存");
+toast("「"+task.productName+"」有 "+failedNames.length+" 张失败（"+failedNames.join("、")+"），进度已保存到本机，点结果区上方按钮可一键重试",6000);
+else if(okCount>0) toast("「"+task.productName+"」生成完成，图片已保存到本机，整套下载后自动清除保存");
+saveTask(task);
 persistTask(task);
 }).catch(function(e){
 task.status="stopped";
 setProgress(task,"已停止",0);
 taskSlots(task).forEach(function(s){
-if(task.results[s.id]&& (task.results[s.id].status==="waiting"||task.results[s.id].status==="doing"))
+if(task.results[s.id]&& (task.results[s.id].status==="waiting"||task.results[s.id].status==="doing"||task.results[s.id].status==="retrying"))
 task.results[s.id]={status:"fail",error:"已停止生成，可点重试"};
 });
+saveTask(task);
 persistTask(task);
 }).then(function(){ renderTaskView(); });
 }
@@ -1351,7 +1674,7 @@ notes:$("notes").value.trim(),
 file:draft.file, dataUrl:draft.dataUrl, analysisDataUrl:draft.analysisDataUrl,
 prompts:{}, listing:null, analysis:"",
 results:{}, status:"queued", progressText:"排队等待中", progressPct:0, selectedSlots:selIds,
-createdAt:Date.now()
+createdAt:Date.now(), persistable:true, persistCleared:false, recovered:false, downloadedSlots:[]
 };
 taskSlots(task).forEach(function(s){ task.results[s.id]={status:"waiting"};});
 tasks.push(task);
@@ -1387,6 +1710,7 @@ renderHistory();
 updateSecondSlotLabel();
 renderTaskView();
 updateGenBtn();
+restorePersistedTasks();
 })();
 </script>
 </body>
