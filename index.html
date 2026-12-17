@@ -219,7 +219,7 @@ pointer-events:none;transition:.25s;z-index:60;max-width:92vw;text-align:center;
 <!-- ===== 密钥 ===== -->
 <section class="keybar" aria-label="ImAgen 密钥">
 <h1>Ozon 套图生成器 <span class="accent">· Tz出品</span></h1>
-<div class="version-note">版本 2026-12-17 · 比例修复版</div>
+<div class="version-note">版本 2026-12-17 · 自动重试+图片直下版</div>
 <p>上传一张商品参考图，自动分析卖点并生成 Ozon 商品图，可自由勾选要生成的图（主图、优势/尺寸图、场景图、细节图、痛点对比图、深色副图，默认全选 6 张），附俄语上架文案。打开就能用，不用安装。</p>
 <div class="keyrow">
 <div class="field">
@@ -307,9 +307,11 @@ pointer-events:none;transition:.25s;z-index:60;max-width:92vw;text-align:center;
 </div>
 
 <div class="result-tools" id="resultTools">
-<button class="btn btn-primary" id="zipBtn" type="button">⬇ 打包下载全部（ZIP）</button>
+<button class="btn btn-primary" id="downloadAllBtn" type="button">⬇ 下载全部图片</button>
+<button class="btn btn-sm" id="zipBtn" type="button">打包下载（ZIP）</button>
 <button class="btn" id="retryFailedBtn" type="button" style="display:none">重试失败的图片</button>
 </div>
+<div class="hint" id="downloadHint" style="display:none;margin:-6px 0 14px">点「下载全部图片」会逐张下载图片文件；浏览器可能弹窗询问是否允许多个文件下载，请点「允许」。图片在浏览器的下载文件夹里，可全选后直接拖到微信群发送。</div>
 
 <div class="analysis" id="analysisBox"></div>
 <div class="cards" id="cards" style="display:none"></div>
@@ -357,7 +359,7 @@ pointer-events:none;transition:.25s;z-index:60;max-width:92vw;text-align:center;
 
 <footer>
 图片由你自己的 ImAgen 账户生成（分析模型按你的密钥自动匹配 · 生图模型 gpt-image-2），接口只连接 aimgen.tech。<br>
-AI 生成图请核对产品外观与俄语文案后再上架；材质、容量等参数未确认前不要写进商品页。<br>版本 2026-12-17 · 比例修复版
+AI 生成图请核对产品外观与俄语文案后再上架；材质、容量等参数未确认前不要写进商品页。<br>版本 2026-12-17 · 自动重试+图片直下版
 </footer>
 </div>
 
@@ -420,9 +422,9 @@ $("secondSlotLabel").textContent=hasSize?"尺寸图（已填尺寸）":"优势�
 }
 
 /* ---------- utils ---------- */
-function toast(msg){
+function toast(msg,ms){
 var t=$("toast"); t.textContent=msg; t.classList.add("show");
-clearTimeout(t._timer); t._timer=setTimeout(function(){t.classList.remove("show")},2600);
+clearTimeout(t._timer); t._timer=setTimeout(function(){t.classList.remove("show")},ms||2600);
 }
 function esc(s){
 return String(s==null?"":s).replace(/[&<>"']/g,function(c){
@@ -465,6 +467,7 @@ function(e){clearTimeout(timer);throw e;});
 function errText(e,status,bodyText){
 if(e && e.name==="AbortError") return stopCurrentFlag?"已停止":"请求超时，请重试";
 if(status===401||status===403) return "密钥无效或无权限（"+status+"），请检查密钥和账户余额";
+if(status===402) return "账户余额不足（402），请充值后再试";
 if(status===429) return "请求太频繁或余额不足（429），稍等一会儿再试";
 if(status) return "接口返回错误 "+status+(bodyText?("："+String(bodyText).slice(0,180)):"");
 return "网络请求失败，请检查网络后重试"+(e&&e.message?("（"+e.message+"）"):"");
@@ -720,7 +723,13 @@ headers:{"Authorization":"Bearer "+key},
 body:form
 },420000).then(function(r){
 return r.text().then(function(t){
-if(!r.ok) throw new Error(errText(null,r.status,t));
+if(!r.ok){
+var e=new Error(errText(null,r.status,t));
+e.status=r.status;
+e.nonRetryable=(r.status===400||r.status===401||r.status===402||r.status===403||r.status===404||r.status===422)||
+/insufficient|balance|quota|billing|余额|欠费|充值/i.test(t||"");
+throw e;
+}
 var data; try{ data=JSON.parse(t);}catch(e){ throw new Error("生图接口返回格式异常");}
 var item=data && data.data && data.data[0];
 if(!item) throw new Error("生图接口没有返回图片");
@@ -731,6 +740,32 @@ throw new Error("生图接口返回里没有图片数据");
 });
 }
 
+/* 单张自动重试：最多共 3 次尝试；密钥/余额等重试无用的错误不重试 */
+function sleepMs(ms){ return new Promise(function(res){ setTimeout(res,ms); }); }
+function generateOneWithRetry(key,task,slot,onRetry){
+var attempt=0;
+function tryOnce(){
+attempt++;
+return generateOne(key,task,slot).catch(function(e){
+var stopped=stopCurrentFlag||(e&&e.name==="AbortError"&&stopCurrentFlag);
+if(stopped||(e&&e.nonRetryable)||attempt>=3) throw e;
+var retryNo=attempt; /* 第 1/2 次自动重试 */
+task.results[slot.id]={status:"retrying",attempt:retryNo,error:errText(e)};
+if(onRetry) onRetry(retryNo,e);
+if(viewTaskId===task.id) renderCards();
+return sleepMs(retryNo===1?3000:6000).then(function(){
+if(stopCurrentFlag){
+var se=new Error("已停止"); se.name="AbortError"; throw se;
+}
+task.results[slot.id]={status:"doing",attempt:retryNo+1};
+if(viewTaskId===task.id) renderCards();
+return tryOnce();
+});
+});
+}
+return tryOnce();
+}
+
 /* ---------- cards UI ---------- */
 function renderCards(){
 var task=viewedTask();
@@ -738,28 +773,37 @@ if(!task){
 $("emptyState").style.display="block";
 $("cards").style.display="none";
 $("resultTools").style.display="none";
+$("downloadHint").style.display="none";
 return;
 }
 $("emptyState").style.display="none";
 $("cards").style.display="grid";
 $("resultTools").style.display="flex";
+$("downloadHint").style.display="block";
 var html=taskSlots(task).map(function(slot,i){
 var r=task.results[slot.id]||{status:"waiting"};
-var queued=queue.some(function(op){return op.type==="regen"&&op.taskId===task.id&&op.slotId===slot.id;});
+var qPos=queue.findIndex(function(op){return op.type==="regen"&&op.taskId===task.id&&op.slotId===slot.id;});
+var queued=qPos>=0;
+var qText=queued?("已加入队列（排队第 "+(qPos+1)+" 位），当前任务完成后自动重做"):"";
 var badge,thumb,errHtml="",actions="";
 if(r.status==="done"){
 badge='<span class="badge done">'+(queued?"已完成 · 重做排队中":"已完成")+'</span>';
+if(queued) errHtml='<div class="errtext" style="color:var(--muted)">'+esc(qText)+'</div>';
 thumb='<img src="'+esc(r.src)+'" alt="'+esc(slotLabel(slot,task))+'" data-zoom="'+slot.id+'">';
 actions='<button class="btn btn-primary" data-act="download" data-slot="'+slot.id+'" type="button">下载</button>'+
 '<button class="btn" data-act="regen" data-slot="'+slot.id+'" type="button">重新生成</button>';
+}else if(r.status==="retrying"){
+badge='<span class="badge doing">自动重试中…</span>';
+thumb='<div class="state"><div class="spinner"></div>生成失败，正在自动重试（第 '+(r.attempt||1)+' 次）…</div>';
+errHtml='<div class="errtext">'+esc(r.error||"")+'</div>';
 }else if(r.status==="doing"){
 badge='<span class="badge doing">生成中…</span>';
-thumb='<div class="state"><div class="spinner"></div>正在生成，约 1-3 分钟</div>';
+thumb='<div class="state"><div class="spinner"></div>正在生成，约 1-3 分钟'+(r.attempt?("（第 "+r.attempt+" 次尝试）"):"")+'</div>';
 }else if(r.status==="fail"){
 badge='<span class="badge fail">'+(queued?"失败 · 重试排队中":"失败")+'</span>';
-thumb='<div class="state">⚠️<br>这张没生成成功</div>';
+thumb='<div class="state">⚠️<br>'+(queued?esc(qText):"这张没生成成功")+'</div>';
 errHtml='<div class="errtext">'+esc(r.error||"未知错误")+'</div>';
-actions='<button class="btn btn-yellow" data-act="regen" data-slot="'+slot.id+'" type="button">重试这张</button>';
+actions='<button class="btn btn-yellow" data-act="regen" data-slot="'+slot.id+'" type="button">'+(queued?"已排队，等待重做":"重试这张")+'</button>';
 }else{
 badge='<span class="badge">'+(task.status==="queued"?"排队等待中":"等待中")+'</span>';
 thumb='<div class="state">第 '+(i+1)+' 张<br>'+esc(slotLabel(slot,task))+'</div>';
@@ -769,8 +813,9 @@ return '<div class="card"><div class="thumb">'+thumb+'</div>'+
 errHtml+(actions?'<div class="actions">'+actions+'</div>':"")+'</div></div>';
 }).join("");
 $("cards").innerHTML=html;
-var anyFail=taskSlots(task).some(function(s){return task.results[s.id]&&task.results[s.id].status==="fail";});
-$("retryFailedBtn").style.display=anyFail?"inline-flex":"none";
+var failedSlots=taskSlots(task).filter(function(s){return task.results[s.id]&&task.results[s.id].status==="fail";});
+$("retryFailedBtn").style.display=failedSlots.length?"inline-flex":"none";
+if(failedSlots.length) $("retryFailedBtn").textContent="一键重试失败的 "+failedSlots.length+" 张（"+failedSlots.map(function(s){return slotLabel(s,task);}).join("、")+"）";
 }
 $("cards").addEventListener("click",function(e){
 var task=viewedTask(); if(!task) return;
@@ -830,6 +875,41 @@ if(!r||!r.src) return;
 srcToBlob(r.src).then(function(blob){ saveBlob(blob,slotFile(slot,task));})
 .catch(function(){ window.open(r.src,"_blank"); toast("已在新窗口打开图片，长按或右键保存");});
 }
+function imageFileName(task,slot,blob){
+var idx=SLOTS.indexOf(slot)+1;
+var num=(idx<10?"0":"")+idx;
+var name=String(task.productName||"ozon").replace(/[\\/:*?"<>|]/g,"_").trim()||"ozon";
+var ext="png";
+if(blob&&blob.type==="image/jpeg") ext="jpg";
+else if(blob&&blob.type==="image/webp") ext="webp";
+else if(blob&&blob.type==="image/gif") ext="gif";
+return name+"-"+num+"-"+slotLabel(slot,task)+"."+ext;
+}
+$("downloadAllBtn").addEventListener("click",function(){
+var task=viewedTask(); if(!task){ toast("先选择一个任务"); return;}
+var slots=taskSlots(task);
+var done=slots.filter(function(s){return task.results[s.id]&&task.results[s.id].status==="done"&&task.results[s.id].src;});
+if(!done.length){ toast("还没有生成好的图片"); return;}
+if(done.length<slots.length)
+toast("将下载已完成的 "+done.length+" 张（共 "+slots.length+" 张，"+(slots.length-done.length)+" 张未完成或失败）",4200);
+else
+toast("开始下载 "+done.length+" 张图片，如浏览器弹窗询问允许多个文件下载，请点允许",4200);
+var btn=this; btn.disabled=true; var oldText=btn.textContent; btn.textContent="下载中…";
+var chain=Promise.resolve(), ok=0;
+done.forEach(function(slot,i){
+chain=chain.then(function(){
+return srcToBlob(task.results[slot.id].src).then(function(blob){
+saveBlob(blob,imageFileName(task,slot,blob)); ok++;
+}).catch(function(){
+window.open(task.results[slot.id].src,"_blank");
+}).then(function(){ return i<done.length-1?sleepMs(600):null; });
+});
+});
+chain.then(function(){
+btn.disabled=false; btn.textContent=oldText;
+toast("已触发下载 "+ok+" 张图片，在下载文件夹里全选即可拖到微信群发送",4200);
+});
+});
 $("zipBtn").addEventListener("click",function(){
 var task=viewedTask(); if(!task){ toast("先选择一个任务"); return;}
 var done=taskSlots(task).filter(function(s){return task.results[s.id]&&task.results[s.id].status==="done";});
@@ -857,7 +937,7 @@ return zip.generateAsync({type:"blob"});
 saveBlob(blob,(task.productName||"ozon")+"-套图.zip");
 toast("已打包下载 "+done.length+" 张图");
 }).catch(function(){ toast("打包失败，请逐张下载");})
-.then(function(){ btn.disabled=false; btn.textContent="⬇ 打包下载全部（ZIP）";});
+.then(function(){ btn.disabled=false; btn.textContent="打包下载（ZIP）";});
 });
 function copyText(text,msg){
 if(!text){ toast("还没有可复制的内容"); return;}
@@ -1102,10 +1182,15 @@ var key=getKey(); if(!key){ needKey(); return;}
 if(!ensureTaskFile(task)) return;
 var already=(currentOp&&currentOp.type==="regen"&&currentOp.taskId===task.id&&currentOp.slotId===slot.id)||
 queue.some(function(op){return op.type==="regen"&&op.taskId===task.id&&op.slotId===slot.id;});
-if(already){ toast("这张已经在队列里了"); return; }
+if(already){ toast("「"+slotLabel(slot,task)+"」已经在队列里了，轮到时会自动重做",3600); renderTaskView(); return; }
 if(!task.prompts[slot.id]) task.prompts=buildTemplatePrompts(task);
+var wasBusy=isBusy();
+var pos=queue.length+1;
 enqueue({type:"regen",taskId:task.id,slotId:slot.id});
-toast(isBusy()&&currentOp?"已加入队列，轮到时自动重新生成":"开始重新生成");
+if(wasBusy)
+toast("「"+slotLabel(slot,task)+"」已加入队列（排队第 "+pos+" 位），当前任务完成后自动重做",4200);
+else
+toast("开始重新生成「"+slotLabel(slot,task)+"」…",3600);
 renderTaskView();
 }
 $("retryFailedBtn").addEventListener("click",function(){
@@ -1113,7 +1198,8 @@ var task=viewedTask(); if(!task) return;
 var key=getKey(); if(!key){ needKey(); return;}
 if(!ensureTaskFile(task)) return;
 var failed=taskSlots(task).filter(function(s){return task.results[s.id]&&task.results[s.id].status==="fail";});
-if(!failed.length) return;
+if(!failed.length){ toast("没有失败的图片"); return; }
+toast("已把失败的 "+failed.length+" 张（"+failed.map(function(s){return slotLabel(s,task);}).join("、")+"）加入重试队列",4200);
 failed.forEach(function(slot){ regenSlot(task,slot); });
 });
 
@@ -1123,11 +1209,15 @@ var key=getKey();
 task.results[slot.id]={status:"doing"};
 setProgress(task,"正在重新生成「"+slotLabel(slot,task)+"」…",50);
 renderTaskView();
-return generateOne(key,task,slot).then(function(src){
+return generateOneWithRetry(key,task,slot,function(retryNo){
+setProgress(task,"「"+slotLabel(slot,task)+"」生成失败，正在自动重试（第 "+retryNo+" 次）…",50);
+renderTaskView();
+}).then(function(src){
 task.results[slot.id]={status:"done",src:src};
 toast("「"+task.productName+"」的"+slotLabel(slot,task)+"已重新生成");
 }).catch(function(e){
 task.results[slot.id]={status:"fail",error:errText(e)};
+toast("「"+slotLabel(slot,task)+"」重新生成仍失败："+errText(e)+"，可再点重试",5200);
 }).then(function(){
 if(task.status!=="generating") task.status=taskDoneCount(task)===taskTotal(task)?"done":task.status;
 persistTask(task);
@@ -1166,7 +1256,10 @@ return;
 task.results[slot.id]={status:"doing"};
 setProgress(task,"第 2 步：正在生成第 "+(i+1)+"/"+total+" 张「"+slotLabel(slot,task)+"」…",10+(i/total)*88);
 renderTaskView();
-return generateOne(key,task,slot).then(function(src){
+return generateOneWithRetry(key,task,slot,function(retryNo){
+setProgress(task,"第 "+(i+1)+"/"+total+" 张「"+slotLabel(slot,task)+"」生成失败，正在自动重试（第 "+retryNo+" 次）…",10+(i/total)*88);
+renderTaskView();
+}).then(function(src){
 task.results[slot.id]={status:"done",src:src};
 }).catch(function(e){
 task.results[slot.id]={status:"fail",error:errText(e)};
@@ -1180,9 +1273,13 @@ renderTaskView();
 return chain;
 }).then(function(){
 var okCount=taskDoneCount(task), totalCount=taskTotal(task);
+var failedNames=taskSlots(task).filter(function(s){return task.results[s.id]&&task.results[s.id].status==="fail";})
+.map(function(s){return slotLabel(s,task);});
 task.status=stopCurrentFlag?"stopped":(okCount===totalCount?"done":"failed");
-setProgress(task,okCount===totalCount?("所选 "+totalCount+" 张全部生成完成 🎉"):("生成结束：成功 "+okCount+" 张，失败 "+(totalCount-okCount)+" 张，可单独重试"),100);
-if(okCount>0) toast("「"+task.productName+"」生成完成，记得下载原图保存");
+setProgress(task,okCount===totalCount?("所选 "+totalCount+" 张全部生成完成 🎉"):("生成结束：成功 "+okCount+" 张，失败 "+failedNames.length+" 张（"+failedNames.join("、")+"），可点「一键重试失败的图片」"),100);
+if(failedNames.length)
+toast("「"+task.productName+"」有 "+failedNames.length+" 张失败（"+failedNames.join("、")+"），点结果区上方按钮可一键重试",6000);
+else if(okCount>0) toast("「"+task.productName+"」生成完成，记得下载原图保存");
 persistTask(task);
 }).catch(function(e){
 task.status="stopped";
