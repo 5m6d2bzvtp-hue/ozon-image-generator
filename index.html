@@ -111,6 +111,18 @@ min-height:150px;display:flex;flex-direction:column;align-items:center;justify-c
 display:flex;justify-content:space-between;align-items:center;gap:10px;
 padding:9px 12px;background:var(--surface2);font-size:12.5px;color:var(--muted);
 }
+.ref-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.ref-upload.main-ref{grid-column:1/-1}
+.ref-upload .ref-label{font-weight:800;font-size:13.5px;margin:0 0 7px}
+.ref-upload .ref-label .opt{color:var(--muted);font-weight:400}
+.ref-upload .drop{min-height:118px;padding:16px 12px}
+.ref-upload.main-ref .drop{min-height:150px}
+.ref-upload .preview img{max-height:190px}
+.ref-upload.main-ref .preview img{max-height:300px}
+.ref-upload .preview .bar{flex-wrap:wrap}
+.ref-upload .preview .bar .fname{word-break:break-all;flex:1 1 120px}
+.ref-upload .preview .bar .fbtns{display:flex;gap:6px;flex:none}
+@media (max-width:520px){.ref-grid{grid-template-columns:1fr}}
 .gen-btn{width:100%;min-height:54px;font-size:16.5px;border-radius:14px;margin-top:20px}
 .slot-picker{margin-top:16px;border:1.5px solid var(--line);border-radius:13px;padding:13px 14px;background:var(--surface2)}
 .slot-picker .sp-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
@@ -226,8 +238,8 @@ pointer-events:none;transition:.25s;z-index:60;max-width:92vw;text-align:center;
 <!-- ===== 密钥 ===== -->
 <section class="keybar" aria-label="ImAgen 密钥">
 <h1>Ozon 套图生成器 <span class="accent">· Tz出品</span></h1>
-<div class="version-note">版本 2026-12-17 · 预览修复+防丢失版</div>
-<p>上传一张商品参考图，自动分析卖点并生成 Ozon 商品图，可自由勾选要生成的图（主图、优势/尺寸图、场景图、细节图、痛点对比图、深色副图，默认全选 6 张），附俄语上架文案。打开就能用，不用安装。</p>
+<div class="version-note">版本 2026-12-18 · 多参考图版</div>
+<p>上传商品参考图（参考图 1 必填，参考图 2、3 选填，可传不同角度、配件、赠品、包装、细节），自动分析卖点并生成 Ozon 商品图，可自由勾选要生成的图（主图、优势/尺寸图、场景图、细节图、痛点对比图、深色副图，默认全选 6 张），附俄语上架文案。打开就能用，不用安装。</p>
 <div class="keyrow">
 <div class="field">
 <input type="password" id="apiKey" placeholder="粘贴 ImAgen 密钥（sk-…）" autocomplete="off" aria-label="ImAgen API 密钥">
@@ -248,16 +260,48 @@ pointer-events:none;transition:.25s;z-index:60;max-width:92vw;text-align:center;
 <section class="panel" aria-label="新建任务">
 <h2><span class="step-num">1</span>上传参考图，填产品信息</h2>
 
-<div class="drop" id="drop" role="button" tabindex="0" aria-label="上传商品参考图">
+<div class="ref-grid" id="refGrid">
+<div class="ref-upload main-ref" data-ref-role="ref1">
+<div class="ref-label">① 参考图 1 <span class="req">*必填</span></div>
+<div class="drop" id="drop-ref1" role="button" tabindex="0" aria-label="上传参考图 1">
 <div class="big">🖼️</div>
 <div class="t">点击上传，或把图片拖到这里</div>
-<div class="s">商品参考图 1 张，建议白底或清晰实拍图（JPG / PNG / WebP）</div>
+<div class="s">商品本体，建议白底或清晰实拍图；也可以传带配件/赠品的图（JPG / PNG / WebP）</div>
 </div>
-<input type="file" id="fileInput" accept="image/*" hidden>
-<div class="preview" id="preview">
-<img id="previewImg" alt="商品参考图预览">
-<div class="bar"><span id="previewName"></span><button class="btn btn-sm" id="removeImgBtn" type="button">换一张</button></div>
+<input type="file" id="fileInput-ref1" accept="image/*" hidden>
+<div class="preview" id="preview-ref1">
+<img id="previewImg-ref1" alt="参考图 1 预览">
+<div class="bar"><span class="fname" id="previewName-ref1"></span><span class="fbtns"><button class="btn btn-sm" data-ref-change="ref1" type="button">更换</button><button class="btn btn-sm" data-ref-remove="ref1" type="button">删除</button></span></div>
 </div>
+</div>
+<div class="ref-upload" data-ref-role="ref2">
+<div class="ref-label">② 参考图 2 <span class="opt">（选填）</span></div>
+<div class="drop" id="drop-ref2" role="button" tabindex="0" aria-label="上传参考图 2">
+<div class="big">🖼️</div>
+<div class="t">点击上传，或拖到这里</div>
+<div class="s">其他角度、配件、赠品、包装、细节，随便传</div>
+</div>
+<input type="file" id="fileInput-ref2" accept="image/*" hidden>
+<div class="preview" id="preview-ref2">
+<img id="previewImg-ref2" alt="参考图 2 预览">
+<div class="bar"><span class="fname" id="previewName-ref2"></span><span class="fbtns"><button class="btn btn-sm" data-ref-change="ref2" type="button">更换</button><button class="btn btn-sm" data-ref-remove="ref2" type="button">删除</button></span></div>
+</div>
+</div>
+<div class="ref-upload" data-ref-role="ref3">
+<div class="ref-label">③ 参考图 3 <span class="opt">（选填）</span></div>
+<div class="drop" id="drop-ref3" role="button" tabindex="0" aria-label="上传参考图 3">
+<div class="big">🖼️</div>
+<div class="t">点击上传，或拖到这里</div>
+<div class="s">背面、细节特写、其他角度，随便传</div>
+</div>
+<input type="file" id="fileInput-ref3" accept="image/*" hidden>
+<div class="preview" id="preview-ref3">
+<img id="previewImg-ref3" alt="参考图 3 预览">
+<div class="bar"><span class="fname" id="previewName-ref3"></span><span class="fbtns"><button class="btn btn-sm" data-ref-change="ref3" type="button">更换</button><button class="btn btn-sm" data-ref-remove="ref3" type="button">删除</button></span></div>
+</div>
+</div>
+</div>
+<div class="hint">三张图随便传：不同角度、配件、赠品、包装、细节都行，系统会综合全部图片分析。图片里确实有赠品/配件时才会写进卖点，没有不会编造。</div>
 
 <label class="flabel" for="productName">产品名称 <span class="req">*</span></label>
 <input type="text" id="productName" placeholder="例如：带盖带把手拉面碗" maxlength="80">
@@ -367,7 +411,7 @@ pointer-events:none;transition:.25s;z-index:60;max-width:92vw;text-align:center;
 
 <footer>
 图片由你自己的 ImAgen 账户生成（分析模型按你的密钥自动匹配 · 生图模型 gpt-image-2），接口只连接 aimgen.tech。<br>
-AI 生成图请核对产品外观与俄语文案后再上架；材质、容量等参数未确认前不要写进商品页。<br>版本 2026-12-17 · 预览修复+防丢失版
+AI 生成图请核对产品外观与俄语文案后再上架；材质、容量等参数未确认前不要写进商品页。<br>版本 2026-12-18 · 多参考图版
 </footer>
 </div>
 
@@ -395,9 +439,15 @@ var SLOTS = [
 
 var $ = function(id){ return document.getElementById(id);};
 /* 表单草稿：下一个待提交的产品，与正在生成的任务互不影响 */
-var draft = {file:null, dataUrl:null, analysisDataUrl:null};
+var REF_ROLES=[
+{id:"ref1",label:"参考图 1",desc:"必填"},
+{id:"ref2",label:"参考图 2",desc:"选填"},
+{id:"ref3",label:"参考图 3",desc:"选填"}
+];
+/* draft.refs 按窗口保存参考图：{ref1:{file,dataUrl,analysisDataUrl,fileName,fileType}|null, ref2:..., ref3:...}，不预设每张图的角色 */
+var draft = {refs:{ref1:null,ref2:null,ref3:null}};
 /* 任务队列：tasks 保存每个任务的独立状态；queue 是待处理操作，按顺序逐个执行，不并行生图 */
-var tasks = [];        // task: {id,productName,qty,sizeInfo,notes,file,dataUrl,analysisDataUrl,
+var tasks = [];        // task: {id,productName,qty,sizeInfo,notes,refs:[{role,file,dataUrl,analysisDataUrl,fileName,fileType}],
                        //        prompts,listing,analysis,results,status,progressText,progressPct,createdAt}
 var queue = [];        // op: {type:"set"|"regen", taskId, slotId?}
 var currentOp = null;  // 正在执行的操作
@@ -420,6 +470,61 @@ function selectedSlotIds(){
 var ids=[];
 document.querySelectorAll(".slot-check").forEach(function(c){ if(c.checked) ids.push(c.value); });
 return SLOTS.map(function(s){return s.id;}).filter(function(id){return ids.indexOf(id)>=0;});
+}
+/* ---------- 多参考图：统一读取/兼容旧单图任务 ---------- */
+function refRoleLabel(role){
+var r=REF_ROLES.filter(function(x){return x.id===role;})[0];
+return r?r.label:role;
+}
+function normalizeRefs(task){
+if(!task) return [];
+var out=[];
+if(Array.isArray(task.refs)){
+REF_ROLES.forEach(function(rr,i){
+var ref=task.refs.filter(function(x){
+return x&&(x.file||x.dataUrl)&&(x.role===rr.id||(i===0&&x.role==="main"));
+})[0];
+if(ref){ ref.role=rr.id; out.push(ref); }
+});
+}
+if(!out.length&&(task.file||task.dataUrl)){
+out=[{role:"ref1",file:task.file||null,dataUrl:task.dataUrl||null,
+analysisDataUrl:task.analysisDataUrl||task.dataUrl||null,
+fileName:task.fileName||(task.file&&task.file.name)||"reference.png",
+fileType:task.fileType||(task.file&&task.file.type)||"image/png"}];
+task.refs=out;
+}
+return out;
+}
+function taskRefs(task){ return normalizeRefs(task); }
+function taskRef(task,role){
+return taskRefs(task).filter(function(x){return x.role===role;})[0]||null;
+}
+function syncTaskLegacy(task){
+var main=taskRef(task,"ref1");
+task.file=main?main.file:null;
+task.dataUrl=main?main.dataUrl:null;
+task.analysisDataUrl=main?(main.analysisDataUrl||main.dataUrl):null;
+task.fileName=main?(main.fileName||"reference.png"):"reference.png";
+task.fileType=main?(main.fileType||"image/png"):"image/png";
+return task;
+}
+function draftRefsArray(){
+return REF_ROLES.map(function(rr){ return draft.refs[rr.id]; }).filter(Boolean);
+}
+function cloneRef(ref){
+return {role:ref.role,file:ref.file||null,dataUrl:ref.dataUrl||null,
+analysisDataUrl:ref.analysisDataUrl||ref.dataUrl||null,
+fileName:ref.fileName||(ref.file&&ref.file.name)||"reference.png",
+fileType:ref.fileType||(ref.file&&ref.file.type)||"image/png"};
+}
+function refRoleInstruction(task){
+var refs=taskRefs(task);
+return "参考图共 "+refs.length+" 张（参考图 1"+(refs.length>1?"、参考图 2":"")+(refs.length>2?"、参考图 3":"")+
+"），不预设每张图的角色：请综合全部参考图判断各图关系（同一商品的不同角度、配件、赠品、包装、细节特写等），"+
+"综合所有可见信息还原商品。生成图中的商品、配件和赠品（如图片中确实有）都要与参考图完全一致：形状、颜色、图案、结构、数量不许改变，不许增删部件；"+
+"只有参考图里确实出现的赠品/配件才能展示并写进卖点（俄语可写「+ подарок」类表述），图片里没有的赠品、配件、包装绝不编造；"+
+"细节和背面样子以参考图里能看到的为准，不要凭空猜测。";
 }
 function updateGenBtn(){
 var n=selectedSlotIds().length;
@@ -531,68 +636,93 @@ inp.focus(); inp.scrollIntoView({behavior:"smooth",block:"center"});
 toast("请先填写你的 ImAgen 密钥");
 }
 
-/* ---------- upload ---------- */
-var drop=$("drop"), fileInput=$("fileInput");
-drop.addEventListener("click",function(){ fileInput.click();});
-drop.addEventListener("keydown",function(e){ if(e.key==="Enter"||e.key===" "){e.preventDefault();fileInput.click();}});
-["dragenter","dragover"].forEach(function(ev){
-drop.addEventListener(ev,function(e){ e.preventDefault(); drop.classList.add("over");});
-});
-["dragleave","drop"].forEach(function(ev){
-drop.addEventListener(ev,function(e){ e.preventDefault(); drop.classList.remove("over");});
-});
-drop.addEventListener("drop",function(e){
-var f=e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
-if(f) setFile(f);
-});
-fileInput.addEventListener("change",function(){
-if(fileInput.files && fileInput.files[0]) setFile(fileInput.files[0]);
-fileInput.value="";
-});
-$("removeImgBtn").addEventListener("click",function(){
-draft.file=null; draft.dataUrl=null; draft.analysisDataUrl=null;
-$("preview").style.display="none"; drop.style.display="flex";
-});
-function setFile(f){
+/* ---------- upload: 参考图 1/2/3 三个窗口，不预设角色 ---------- */
+function renderRef(role){
+var ref=draft.refs[role];
+var dropEl=$("drop-"+role), prev=$("preview-"+role);
+if(ref&&ref.dataUrl){
+$("previewImg-"+role).src=ref.dataUrl;
+$("previewName-"+role).textContent=(ref.fileName||"参考图")+
+(ref.fileSize?("（"+(ref.fileSize/1024/1024).toFixed(2)+" MB）"):"");
+prev.style.display="block"; dropEl.style.display="none";
+}else{
+prev.style.display="none"; dropEl.style.display="flex";
+}
+}
+function clearDraftRefs(){
+REF_ROLES.forEach(function(rr){ draft.refs[rr.id]=null; renderRef(rr.id); });
+}
+function setRefFile(role,f){
 if(!/^image\//.test(f.type)){ toast("请选择图片文件"); return;}
 if(f.size>20*1024*1024){ toast("图片太大了（超过 20MB），请压缩后再上传"); return;}
-draft.file=f;
+var ref={role:role,file:f,dataUrl:null,analysisDataUrl:null,
+fileName:f.name||"reference.png",fileType:f.type||"image/png",fileSize:f.size};
+draft.refs[role]=ref;
 var reader=new FileReader();
 reader.onload=function(){
-draft.dataUrl=reader.result;
-$("previewImg").src=draft.dataUrl;
-$("previewName").textContent=f.name+"（"+(f.size/1024/1024).toFixed(2)+" MB）";
-$("preview").style.display="block"; drop.style.display="none";
-makeAnalysisDataUrl(draft.dataUrl);
+if(draft.refs[role]!==ref) return; /* 读取期间已更换/删除 */
+ref.dataUrl=reader.result;
+ref.analysisDataUrl=ref.dataUrl;
+renderRef(role);
+makeAnalysisDataUrl(ref);
 showNotice("");
 };
 reader.readAsDataURL(f);
 }
-function makeAnalysisDataUrl(dataUrl){
+function makeAnalysisDataUrl(ref){
+var dataUrl=ref.dataUrl;
 var img=new Image();
 img.onload=function(){
 var max=1280, w=img.naturalWidth, h=img.naturalHeight;
 var scale=Math.min(1,max/Math.max(w,h));
-if(scale>=1 && dataUrl.length<1500000){ draft.analysisDataUrl=dataUrl; return;}
+if(scale>=1 && dataUrl.length<1500000){ ref.analysisDataUrl=dataUrl; return;}
 var c=document.createElement("canvas");
 c.width=Math.round(w*scale); c.height=Math.round(h*scale);
 c.getContext("2d").drawImage(img,0,0,c.width,c.height);
-draft.analysisDataUrl=c.toDataURL("image/jpeg",0.88);
+ref.analysisDataUrl=c.toDataURL("image/jpeg",0.88);
 };
-img.onerror=function(){ draft.analysisDataUrl=dataUrl;};
+img.onerror=function(){ ref.analysisDataUrl=dataUrl;};
 img.src=dataUrl;
 }
+REF_ROLES.forEach(function(rr){
+var role=rr.id, dropEl=$("drop-"+role), input=$("fileInput-"+role);
+dropEl.addEventListener("click",function(){ input.click();});
+dropEl.addEventListener("keydown",function(e){ if(e.key==="Enter"||e.key===" "){e.preventDefault();input.click();}});
+["dragenter","dragover"].forEach(function(ev){
+dropEl.addEventListener(ev,function(e){ e.preventDefault(); dropEl.classList.add("over");});
+});
+["dragleave","drop"].forEach(function(ev){
+dropEl.addEventListener(ev,function(e){ e.preventDefault(); dropEl.classList.remove("over");});
+});
+dropEl.addEventListener("drop",function(e){
+var f=e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+if(f) setRefFile(role,f);
+});
+input.addEventListener("change",function(){
+if(input.files && input.files[0]) setRefFile(role,input.files[0]);
+input.value="";
+});
+});
+$("refGrid").addEventListener("click",function(e){
+var ch=e.target.closest("[data-ref-change]");
+if(ch){ $("fileInput-"+ch.getAttribute("data-ref-change")).click(); return;}
+var rm=e.target.closest("[data-ref-remove]");
+if(rm){
+var role=rm.getAttribute("data-ref-remove");
+draft.refs[role]=null; renderRef(role);
+}
+});
 
 /* ---------- prompts: fallback templates ---------- */
 var STYLE_RULE =
 "版式：信息密度高的 Ozon 电商信息图，竖版 3:4。顶部有胶囊形小标签加大号俄语粗体标题；" +
 "卖点用圆形图标加俄语短句呈现；配 2-3 个细节小图框；底部有一条信息条。配色从产品主色出发，干净明亮、对比强。" +
 "图内所有文字必须是拼写正确的俄语短句，字大清晰，不要出现中文和英文长句。" +
-"产品必须与参考图完全一致：形状、颜色、图案、结构、配件数量都不许改变，不许增删部件，不许把产品画变形。";
+"商品、配件和赠品（如参考图中确实有）必须与参考图完全一致：形状、颜色、图案、结构、数量都不许改变，不许增删部件，不许把产品画变形；参考图里没有的赠品、配件、包装绝不编造。";
 function buildTemplatePrompts(task){
 var name=task.productName, qty=task.qty, size=task.sizeInfo, notes=task.notes;
 var base="产品："+name+"，共 "+qty+" 件。"+(notes?("补充信息："+notes+"。"):"")+
-"严格以参考图中的产品为准。"+STYLE_RULE;
+"严格综合全部参考图中的商品为准。"+refRoleInstruction(task)+STYLE_RULE;
 var p={};
 p["main"]=base+"产品居中大幅展示，占画面主体，背景干净并带轻微场景氛围。顶部俄语大标题突出核心卖点，"+
 "周围 3-4 个圆形图标卖点，底部信息条写适用场景，右上角可加一个醒目徽章。第一眼就要看清产品长什么样、好在哪里。";
@@ -605,7 +735,7 @@ p["advantages-or-size"]=base+"围绕产品列出 4-5 个核心优势，每个优
 }
 p["scene"]=base+"结合产品卖点，加入真实人物在典型场景中使用产品的画面，突出产品主体，"+
 "人物自然开心，场景真实有生活气息。顶部俄语标题点明场景好处，2-3 个图标卖点。人物手部和产品接触关系必须合理。";
-p["details"]=base+"拼贴卡片版式：中央产品全貌，周围 3-4 张放大细节特写小图（结构、做工、关键部件），"+
+p["details"]=base+"拼贴卡片版式：中央产品全貌，周围 3-4 张放大细节特写小图（结构、做工、关键部件，优先采用参考图里能看到的真实细节、背面和其他角度），"+
 "每张小图配一句俄语说明。让买家看清品质和细节。";
 p["pain"]=base+"左右分屏 VS 对比：左侧灰暗色调展示没有这个产品时的痛点场景和麻烦，"+
 "右侧明亮彩色展示使用本产品后的轻松状态，中间有 VS 徽章，底部左右各一份俄语清单对比。表情和氛围对比要明显。";
@@ -629,7 +759,8 @@ var second = task.sizeInfo
 ? "第 2 张是尺寸图，尺寸为："+task.sizeInfo+"，提示词里要求用尺寸线准确标注这个尺寸。"
 : "没有尺寸数据，第 2 张用优势图代替（讲核心优势，不要编造尺寸）。";
 return [
-"你是一名资深 Ozon 电商运营和视觉策划。请仔细看参考图，深度分析这个产品，并为一整套 6 张商品图写生图提示词，同时写俄语上架文案。",
+"你是一名资深 Ozon 电商运营和视觉策划。请仔细看全部参考图，深度分析这个产品，并为一整套 6 张商品图写生图提示词，同时写俄语上架文案。",
+"参考图说明：共上传 "+taskRefs(task).length+" 张参考图，不预设每张图的角色。请你自己判断各图关系（同一商品的不同角度、配件、赠品、包装、细节特写等），综合所有可见信息分析。",
 "",
 "产品名称："+task.productName,
 "件数："+task.qty+" 件",
@@ -637,7 +768,7 @@ task.sizeInfo?("尺寸："+task.sizeInfo):"尺寸：未提供",
 task.notes?("卖家补充说明："+task.notes):"卖家补充说明：无",
 "",
 "分析要求（写进 analysis 字段，中文，条理清晰）：",
-"1. 产品结构：从图片能确认的形状、颜色、图案、部件、配件数量；",
+"1. 产品结构：综合全部图片能确认的形状、颜色、图案、部件、配件数量，并说明各张图分别是什么（角度/配件/赠品/包装/细节）；图片里确实有赠品/配件时分析其赠送价值并写进卖点，没有就不要提赠品；",
 "2. 目标用户是谁、在什么场景用、有什么痛点；",
 "3. 表面卖点 + 隐藏卖点（省事、情绪价值、送礼、少洗少收拾、拍照好看等使用层面的好处）；",
 "4. 严格禁止编造图片和说明里没有的事实参数：材质、容量、承重、认证、防水等级、能否进微波炉/洗碗机等一律不要写；卖点只写使用好处层面。",
@@ -645,7 +776,7 @@ task.notes?("卖家补充说明："+task.notes):"卖家补充说明：无",
 "生图提示词要求（prompts 的 6 个字段，每条都要完整、可直接喂给生图模型）：",
 "- 用中文描述画面构图、场景、人物、光线；图内文案写成具体的俄语短句（拼写必须正确，短而有力），并说明放在什么位置；",
 "- 版式统一为信息密度高的 Ozon 信息图：顶部胶囊形小标签 + 大号俄语粗体标题、圆形图标卖点、2-3 个细节小图框、底部信息条；配色从产品主色出发；",
-"- 每条都必须强调：产品与参考图完全一致，形状颜色图案结构配件不许改变，不许增删部件，人物与产品的接触关系合理；",
+"- 每条都必须强调：综合全部参考图，商品、配件和赠品（如图片中确实有）与参考图完全一致，形状颜色图案结构数量不许改变，不许增删部件，图片里没有的赠品/配件绝不编造，人物与产品的接触关系合理；有赠品时主图/优势图/场景图优先把赠品展示在产品旁边，俄语文案可写「+ подарок」类表述；细节图优先用参考图里的真实细节和背面；",
 "- 6 张分工：main 主图（产品居中大图+核心卖点+徽章）；advantages-or-size "+second+
 "；scene 使用场景图（真实人物在典型场景使用，突出产品）；details 产品细节图（拼贴卡片+细节特写）；"+
 "pain 痛点对比图（左右 VS 分屏，左灰暗痛点、右明亮解决，底部清单对比）；dark 深色副图（深色背景品牌海报感收尾）。",
@@ -686,17 +817,14 @@ function runAnalysis(key,task){
 return pickAnalysisModel(key).then(function(model){ return runAnalysisWithModel(key,model,task); });
 }
 function runAnalysisWithModel(key,model,task){
-var imgUrl=task.analysisDataUrl||task.dataUrl;
+var content=[{type:"text",text:analysisInstruction(task)}];
+taskRefs(task).forEach(function(ref){
+content.push({type:"image_url",image_url:{url:ref.analysisDataUrl||ref.dataUrl}});
+});
 var body={
 model:model,
 temperature:0.7,
-messages:[{
-role:"user",
-content:[
-{type:"text",text:analysisInstruction(task)},
-{type:"image_url",image_url:{url:imgUrl}}
-]
-}]
+messages:[{role:"user",content:content}]
 };
 return fetchWithTimeout(API+"/chat/completions",{
 method:"POST",
@@ -723,10 +851,14 @@ return parsed;
 function generateOne(key,task,slot){
 var form=new FormData();
 form.append("model","gpt-image-2");
-form.append("prompt",task.prompts[slot.id]||"");
+form.append("prompt",(task.prompts[slot.id]||"")+"\n"+refRoleInstruction(task));
 form.append("size","1024x1536");
 form.append("n","1");
-form.append("image[]",task.file,(task.file&&task.file.name)||"reference.png");
+taskRefs(task).forEach(function(ref){
+var f=ref.file;
+if(!f&&ref.dataUrl&&typeof dataUrlToFile==="function") f=dataUrlToFile(ref.dataUrl,ref.fileName,ref.fileType);
+if(f) form.append("image[]",f,ref.fileName||(f&&f.name)||"reference.png");
+});
 return fetchWithTimeout(API+"/images/edits",{
 method:"POST",
 headers:{"Authorization":"Bearer "+key},
@@ -1054,17 +1186,25 @@ return compressSrc(r.src).then(function(p){ if(p) previews[slot.id]=p;});
 if(r&&r.status==="done"&&r.previewOnly) previews[slot.id]=r.src;
 return Promise.resolve();
 });
+var refPreviews=[];
+taskRefs(task).forEach(function(ref){
+if(ref.dataUrl) jobs.push(compressSrc(ref.dataUrl).then(function(c){
+refPreviews.push({role:ref.role,src:c||ref.dataUrl,fileName:ref.fileName||"reference.png",fileType:ref.fileType||"image/png"});
+}));
+});
 Promise.all(jobs).then(function(){
+refPreviews.sort(function(a,b){return a.role<b.role?-1:1;});
 var entry={
 id:task.id, name:task.productName, qty:task.qty, size:task.sizeInfo,
 notes:task.notes, time:Date.now(), analysis:task.analysis, selectedSlots:taskSlots(task).map(function(s){return s.id;}),
-prompts:task.prompts, listing:task.listing, previews:previews
+prompts:task.prompts, listing:task.listing, previews:previews, refPreviews:refPreviews
 };
 var list=loadHistory().filter(function(h){return h.id!==task.id;});
 list.unshift(entry);
 if(!saveHistory(list)){
 entry.previews={};
-list[0]=entry; saveHistory(list);
+list[0]=entry;
+if(!saveHistory(list)){ entry.refPreviews=[]; list[0]=entry; saveHistory(list); }
 toast("本机存储已满，历史只保留了文案，请及时下载原图");
 }
 renderHistory();
@@ -1102,6 +1242,10 @@ var task=getTask(h.id);
 if(!task){
 task={
 id:h.id, productName:h.name, qty:h.qty, sizeInfo:h.size||"", notes:h.notes||"",
+refs:(Array.isArray(h.refPreviews)?h.refPreviews:[]).filter(function(r){return r&&r.src;}).map(function(r){
+return {role:(r.role==="main"?"ref1":r.role),file:dataUrlToFile(r.src,r.fileName,r.fileType),
+dataUrl:r.src,analysisDataUrl:r.src,fileName:r.fileName||"reference.png",fileType:r.fileType||"image/png"};
+}),
 file:null, dataUrl:null, analysisDataUrl:null,
 analysis:h.analysis||"", prompts:h.prompts||{}, listing:h.listing,
 results:{}, status:"done", progressText:"", progressPct:null, createdAt:h.time||Date.now(),
@@ -1112,6 +1256,7 @@ taskSlots(task).forEach(function(slot){
 var p=h.previews&&h.previews[slot.id];
 task.results[slot.id]=p?{status:"done",src:p,previewOnly:true}:{status:"fail",error:"历史里没有这张图（未生成或未保存）"};
 });
+syncTaskLegacy(task);
 tasks.push(task);
 }
 viewTaskId=task.id;
@@ -1191,9 +1336,15 @@ var regens=pendingRegenSlots(task);
 return {
 id:task.id, productName:task.productName, qty:task.qty, sizeInfo:task.sizeInfo||"",
 notes:task.notes||"", selectedSlots:taskSlots(task).map(function(x){return x.id;}),
-dataUrl:task.dataUrl||null, analysisDataUrl:task.analysisDataUrl||null,
-fileName:(task.file&&task.file.name)||"reference.png",
-fileType:(task.file&&task.file.type)||"image/png",
+refs:taskRefs(task).map(function(ref){
+return {role:ref.role,dataUrl:ref.dataUrl||null,analysisDataUrl:ref.analysisDataUrl||ref.dataUrl||null,
+fileName:ref.fileName||(ref.file&&ref.file.name)||"reference.png",
+fileType:ref.fileType||(ref.file&&ref.file.type)||"image/png"};
+}),
+dataUrl:(taskRef(task,"ref1")||{}).dataUrl||null,
+analysisDataUrl:(taskRef(task,"ref1")||{}).analysisDataUrl||(taskRef(task,"ref1")||{}).dataUrl||null,
+fileName:(taskRef(task,"ref1")||{}).fileName||"reference.png",
+fileType:(taskRef(task,"ref1")||{}).fileType||"image/png",
 prompts:task.prompts||{}, listing:task.listing||null, analysis:task.analysis||"",
 results:results, status:task.status, progressText:task.progressText||"",
 progressPct:task.progressPct, createdAt:task.createdAt||Date.now(),
@@ -1264,8 +1415,11 @@ if(!unfinished.length) return;
 if(!getKey()){ needKey(); toast("填好密钥后再点「继续生成」"); return; }
 var started=0;
 unfinished.forEach(function(task){
-if(!task.file&&task.dataUrl) task.file=dataUrlToFile(task.dataUrl,task.fileName,task.fileType);
-if(!task.file){
+taskRefs(task).forEach(function(ref){
+if(!ref.file&&ref.dataUrl) ref.file=dataUrlToFile(ref.dataUrl,ref.fileName,ref.fileType);
+});
+syncTaskLegacy(task);
+if(!taskRef(task,"ref1")||!taskRef(task,"ref1").file){
 toast("「"+task.productName+"」的参考图恢复失败，请重新上传后再生成");
 return;
 }
@@ -1318,8 +1472,14 @@ if(!rec||!rec.id||getTask(rec.id)) return;
 var task={
 id:rec.id, productName:rec.productName||"未命名产品", qty:rec.qty||1,
 sizeInfo:rec.sizeInfo||"", notes:rec.notes||"",
-file:rec.dataUrl?dataUrlToFile(rec.dataUrl,rec.fileName,rec.fileType):null,
-fileName:rec.fileName||"reference.png", fileType:rec.fileType||"image/png",
+refs:(Array.isArray(rec.refs)&&rec.refs.length?rec.refs:
+(rec.dataUrl?[{role:"ref1",dataUrl:rec.dataUrl,analysisDataUrl:rec.analysisDataUrl,fileName:rec.fileName,fileType:rec.fileType}]:[])
+).filter(function(r){return r&&r.dataUrl;}).map(function(r){
+return {role:(r.role==="main"?"ref1":r.role),file:dataUrlToFile(r.dataUrl,r.fileName,r.fileType),
+dataUrl:r.dataUrl,analysisDataUrl:r.analysisDataUrl||r.dataUrl,
+fileName:r.fileName||"reference.png",fileType:r.fileType||"image/png"};
+}),
+file:null, fileName:rec.fileName||"reference.png", fileType:rec.fileType||"image/png",
 dataUrl:rec.dataUrl||null, analysisDataUrl:rec.analysisDataUrl||rec.dataUrl||null,
 prompts:rec.prompts||{}, listing:rec.listing||null, analysis:rec.analysis||"",
 results:{}, status:"recovered", progressText:"已恢复，等待继续生成", progressPct:0,
@@ -1338,6 +1498,7 @@ task.results[slot.id]={status:r.status||"waiting",src:r.src||null,error:r.error|
 if(taskAllDone(task)&&task._recoveredRegens.length===0){
 task.status="done"; task.progressText="已完成，等待下载"; task.progressPct=100;
 }
+syncTaskLegacy(task);
 tasks.push(task);
 });
 var rec=recoveredTasks();
@@ -1489,15 +1650,20 @@ processQueue();
 }
 
 function ensureTaskFile(task){
-if(task.file) return true;
-if(draft.file){
-/* 历史任务重做：用左侧刚上传的参考图 */
-task.file=draft.file; task.dataUrl=draft.dataUrl; task.analysisDataUrl=draft.analysisDataUrl;
+var refs=taskRefs(task);
+refs.forEach(function(ref){
+if(!ref.file&&ref.dataUrl) ref.file=dataUrlToFile(ref.dataUrl,ref.fileName,ref.fileType);
+});
+if(taskRef(task,"ref1")&&taskRef(task,"ref1").file){ syncTaskLegacy(task); return true; }
+if(draft.refs.ref1){
+/* 历史任务重做：用左侧刚上传的参考图（1-3 张全部带上） */
+task.refs=draftRefsArray().map(cloneRef);
+syncTaskLegacy(task);
 task.persistable=true; task.persistCleared=false;
 return true;
 }
-toast("请先在左侧重新上传「"+task.productName+"」的参考图");
-drop.scrollIntoView({behavior:"smooth",block:"center"});
+toast("请先在左侧重新上传「"+task.productName+"」的参考图 1");
+$("drop-ref1").scrollIntoView({behavior:"smooth",block:"center"});
 return false;
 }
 function regenSlot(task,slot){
@@ -1645,17 +1811,16 @@ persistTask(task);
 }
 
 function clearFormForNext(){
-draft.file=null; draft.dataUrl=null; draft.analysisDataUrl=null;
-$("preview").style.display="none"; drop.style.display="flex";
+clearDraftRefs();
 $("productName").value=""; $("qty").value="1";
 $("sizeInfo").value=""; $("notes").value="";
 }
 $("genBtn").addEventListener("click",function(){
 var key=getKey();
 if(!key){ needKey(); showNotice("请先在页面顶部填写你的 ImAgen 密钥。没有密钥可去 aimgen.tech 注册获取。","warn"); return;}
-if(!draft.file){
-showNotice("请先上传商品参考图。","warn");
-drop.scrollIntoView({behavior:"smooth",block:"center"}); return;
+if(!draft.refs.ref1||!draft.refs.ref1.file){
+showNotice("请先上传参考图 1（必填）。参考图 2、3 可选，可传其他角度、配件、赠品、包装或细节。","warn");
+$("drop-ref1").scrollIntoView({behavior:"smooth",block:"center"}); return;
 }
 var name=$("productName").value.trim();
 if(!name){ showNotice("请填写产品名称。","warn"); $("productName").focus(); return;}
@@ -1671,11 +1836,12 @@ productName:name,
 qty:Math.max(1,Math.min(999,parseInt($("qty").value,10)||1)),
 sizeInfo:$("sizeInfo").value.trim(),
 notes:$("notes").value.trim(),
-file:draft.file, dataUrl:draft.dataUrl, analysisDataUrl:draft.analysisDataUrl,
+refs:draftRefsArray().map(cloneRef), file:null, dataUrl:null, analysisDataUrl:null,
 prompts:{}, listing:null, analysis:"",
 results:{}, status:"queued", progressText:"排队等待中", progressPct:0, selectedSlots:selIds,
 createdAt:Date.now(), persistable:true, persistCleared:false, recovered:false, downloadedSlots:[]
 };
+syncTaskLegacy(task);
 taskSlots(task).forEach(function(s){ task.results[s.id]={status:"waiting"};});
 tasks.push(task);
 var wasBusy=isBusy();
