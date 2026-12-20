@@ -185,7 +185,7 @@ border:4px solid var(--line);border-top-color:var(--blue2);animation:spin.8s lin
 .analysis b{display:block;margin-bottom:5px}
 
 /* ---------- listing copy & history ---------- */
-.below{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:18px;align-items:start}
+.below{display:grid;grid-template-columns:1fr;gap:18px;margin-top:18px;align-items:start}
 @media (max-width:920px){.below{grid-template-columns:1fr}}
 .copy-block{margin-bottom:14px}
 .copy-block .chead{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:6px}
@@ -238,8 +238,8 @@ pointer-events:none;transition:.25s;z-index:60;max-width:92vw;text-align:center;
 <!-- ===== 密钥 ===== -->
 <section class="keybar" aria-label="ImAgen 密钥">
 <h1>Ozon 套图生成器 <span class="accent">· Tz出品</span></h1>
-<div class="version-note">版本 2026-12-18 · 双任务并行版</div>
-<p>上传商品参考图（参考图 1 必填，参考图 2、3 选填，可传不同角度、配件、赠品、包装、细节），自动分析卖点并生成 Ozon 商品图，可自由勾选要生成的图（主图、优势/尺寸图、场景图、细节图、痛点对比图、深色副图，默认全选 6 张），附俄语上架文案。打开就能用，不用安装。</p>
+<div class="version-note">版本 2026-12-20 · 双任务并行版（去文案）</div>
+<p>上传商品参考图（参考图 1 必填，参考图 2、3 选填，可传不同角度、配件、赠品、包装、细节），自动分析卖点并生成 Ozon 商品图，可自由勾选要生成的图（主图、优势/尺寸图、场景图、细节图、痛点对比图、深色副图，默认全选 6 张）。打开就能用，不用安装。</p>
 <div class="keyrow">
 <div class="field">
 <input type="password" id="apiKey" placeholder="粘贴 ImAgen 密钥（sk-…）" autocomplete="off" aria-label="ImAgen API 密钥">
@@ -383,35 +383,18 @@ pointer-events:none;transition:.25s;z-index:60;max-width:92vw;text-align:center;
 </div>
 
 <div class="below">
-<!-- ===== 上架文案 ===== -->
-<section class="panel" aria-label="俄语上架文案">
-<h2><span class="step-num">3</span>俄语上架文案</h2>
-<div class="copy-block">
-<div class="chead"><b>商品标题</b><button class="btn btn-sm copy-btn" data-copy="copyTitle" type="button">复制</button></div>
-<div class="cbody" id="copyTitle"></div>
-</div>
-<div class="copy-block">
-<div class="chead"><b>搜索关键词</b><button class="btn btn-sm copy-btn" data-copy="copyKeywords" type="button">复制</button></div>
-<div class="cbody" id="copyKeywords"></div>
-</div>
-<div class="copy-block">
-<div class="chead"><b>商品描述</b><button class="btn btn-sm copy-btn" data-copy="copyDesc" type="button">复制</button></div>
-<div class="cbody" id="copyDesc"></div>
-</div>
-<button class="btn btn-primary" id="copyAllBtn" type="button" style="width:100%">一键复制全部文案</button>
-</section>
 
 <!-- ===== 历史记录 ===== -->
 <section class="panel" aria-label="历史记录">
 <h2><span class="step-num">↺</span>历史记录（本机）</h2>
-<div id="historyList"><p class="muted">暂无记录。生成过的产品会出现在这里，方便回看文案。</p></div>
+<div id="historyList"><p class="muted">暂无记录。生成过的产品会出现在这里，方便回看。</p></div>
 <div class="hint">历史只存在这台设备的浏览器里。图片体积大，历史里只保留压缩预览；未完成和已完成未下载的任务会保存在本机，刷新或误关后重新打开可恢复，整套下载（下载全部图片或打包 ZIP）后自动清除保存，<b>仍建议生成完及时下载原图</b>；清除浏览器数据会一并清掉历史、保存的任务和密钥。</div>
 </section>
 </div>
 
 <footer>
 图片由你自己的 ImAgen 账户生成（分析模型按你的密钥自动匹配 · 生图模型 gpt-image-2），接口只连接 aimgen.tech。<br>
-AI 生成图请核对产品外观与俄语文案后再上架；材质、容量等参数未确认前不要写进商品页。<br>版本 2026-12-18 · 双任务并行版
+AI 生成图请核对产品外观与俄语文案后再上架；材质、容量等参数未确认前不要写进商品页。<br>版本 2026-12-20 · 双任务并行版（去文案）
 </footer>
 </div>
 
@@ -775,15 +758,6 @@ p["dark"]=base+"深色高级感背景（深蓝或深灰），产品带柔和光�
 "整体像品牌海报，突出质感和颜值，适合做商品页最后一张收尾图。";
 return p;
 }
-function fallbackListing(task){
-return {
-title: task.productName+" — "+task.qty+" шт.",
-keywords: "",
-description: "（自动分析未成功，这是模板文案，请按产品实际情况修改后再上架。）\n"+
-"Товар: "+task.productName+", количество: "+task.qty+" шт."+
-(task.sizeInfo?("\nРазмер: "+task.sizeInfo):"")
-};
-}
 
 /* ---------- step 1: analysis ---------- */
 function analysisInstruction(task){
@@ -791,7 +765,7 @@ var second = task.sizeInfo
 ? "第 2 张是尺寸图，尺寸为："+task.sizeInfo+"，提示词里要求用尺寸线准确标注这个尺寸。"
 : "没有尺寸数据，第 2 张用优势图代替（讲核心优势，不要编造尺寸）。";
 return [
-"你是一名资深 Ozon 电商运营和视觉策划。请仔细看全部参考图，深度分析这个产品，并为一整套 6 张商品图写生图提示词，同时写俄语上架文案。",
+"你是一名资深 Ozon 电商运营和视觉策划。请仔细看全部参考图，深度分析这个产品，并为一整套 6 张商品图写生图提示词。",
 "参考图说明：共上传 "+taskRefs(task).length+" 张参考图，不预设每张图的角色。请你自己判断各图关系（同一商品的不同角度、配件、赠品、包装、细节特写等），综合所有可见信息分析。",
 "",
 "产品名称："+task.productName,
@@ -813,13 +787,8 @@ task.notes?("卖家补充说明："+task.notes):"卖家补充说明：无",
 "；scene 使用场景图（真实人物在典型场景使用，突出产品）；details 产品细节图（拼贴卡片+细节特写）；"+
 "pain 痛点对比图（左右 VS 分屏，左灰暗痛点、右明亮解决，底部清单对比）；dark 深色副图（深色背景品牌海报感收尾）。",
 "",
-"上架文案要求（listing_copy，全部俄语）：",
-"- title：Ozon 商品标题，含核心关键词和件数，不堆砌，不编参数；",
-"- keywords：搜索关键词，用逗号分隔，10-15 个；",
-"- description：完整商品描述，分段讲卖点、使用场景、适用人群，结尾一句购买引导；不编造参数。",
-"",
 "只输出一个 JSON 对象，不要输出任何其他文字、不要用 markdown 代码块包裹。格式：",
-'{"analysis":"...","prompts":{"main":"...","advantages-or-size":"...","scene":"...","details":"...","pain":"...","dark":"..."},"listing_copy":{"title":"...","keywords":"...","description":"..."}}'
+'{"analysis":"...","prompts":{"main":"...","advantages-or-size":"...","scene":"...","details":"...","pain":"...","dark":"..."}}'
 ].join("\n");
 }
 function parseAnalysisJson(text){
@@ -1041,13 +1010,6 @@ if(thumb) thumb.classList.add("img-broken");
 $("modalClose").addEventListener("click",function(){$("modal").classList.remove("open");});
 $("modal").addEventListener("click",function(e){ if(e.target===this) this.classList.remove("open");});
 
-function renderListing(){
-var task=viewedTask();
-var l=(task&&task.listing)||{title:"",keywords:"",description:""};
-$("copyTitle").textContent=l.title||"";
-$("copyKeywords").textContent=l.keywords||"";
-$("copyDesc").textContent=l.description||"";
-}
 function renderAnalysis(){
 var task=viewedTask(), box=$("analysisBox");
 if(task&&task.analysis){
@@ -1056,7 +1018,7 @@ box.innerHTML="<b>产品分析（卖点与隐藏卖点）· "+esc(task.productNa
 }else box.style.display="none";
 }
 function renderTaskView(){
-renderCards(); renderListing(); renderAnalysis(); renderQueue(); renderProgress();
+renderCards(); renderAnalysis(); renderQueue(); renderProgress();
 }
 
 /* ---------- download / zip / copy ---------- */
@@ -1148,11 +1110,6 @@ return srcToBlob(task.results[slot.id].src).then(function(blob){
 folder.file(slotFile(slot,task),blob);
 });
 })).then(function(){
-if(task.listing){
-folder.file("上架文案.txt",
-"\n"+(task.listing.title||"")+"\n\n\n"+(task.listing.keywords||"")+
-"\n\n\n"+(task.listing.description||"")+"\n");
-}
 return zip.generateAsync({type:"blob"});
 }).then(function(blob){
 saveBlob(blob,(task.productName||"ozon")+"-套图.zip");
@@ -1160,29 +1117,6 @@ markDownloaded(task,done.map(function(s){return s.id;}));
 toast("已打包下载 "+done.length+" 张图");
 }).catch(function(){ toast("打包失败，请逐张下载");})
 .then(function(){ btn.disabled=false; btn.textContent="打包下载（ZIP）";});
-});
-function copyText(text,msg){
-if(!text){ toast("还没有可复制的内容"); return;}
-function fallback(){
-var ta=document.createElement("textarea");
-ta.value=text; ta.style.position="fixed"; ta.style.opacity="0";
-document.body.appendChild(ta); ta.select();
-try{ document.execCommand("copy"); toast(msg||"已复制");}
-catch(e){ toast("复制失败，请手动选中复制");}
-ta.remove();
-}
-if(navigator.clipboard&&navigator.clipboard.writeText){
-navigator.clipboard.writeText(text).then(function(){toast(msg||"已复制");},fallback);
-}else fallback();
-}
-document.querySelectorAll(".copy-btn").forEach(function(btn){
-btn.addEventListener("click",function(){ copyText($(btn.getAttribute("data-copy")).textContent);});
-});
-$("copyAllBtn").addEventListener("click",function(){
-var task=viewedTask();
-if(!task||!task.listing){ toast("生成完成后这里才有文案"); return;}
-copyText("\n"+(task.listing.title||"")+"\n\n\n"+(task.listing.keywords||"")+
-"\n\n\n"+(task.listing.description||""),"全部文案已复制");
 });
 
 /* ---------- history (local only) ---------- */
@@ -1249,7 +1183,7 @@ saveTask(task);
 function renderHistory(){
 var list=loadHistory(), box=$("historyList");
 if(!list.length){
-box.innerHTML='<p class="muted">暂无记录。生成过的产品会出现在这里，方便回看文案。</p>';
+box.innerHTML='<p class="muted">暂无记录。生成过的产品会出现在这里，方便回看。</p>';
 return;
 }
 box.innerHTML=list.map(function(h){
@@ -1807,21 +1741,18 @@ setProgress(task,hasPrompts?"已恢复之前的分析结果，跳过分析，接
 saveTask(task);
 renderTaskView();
 var analysisPromise=hasPrompts?Promise.resolve().then(function(){
-if(!task.listing) task.listing=fallbackListing(task);
-if(viewTaskId===task.id){ renderAnalysis(); renderListing(); }
+if(viewTaskId===task.id){ renderAnalysis(); }
 }):runAnalysis(key,task,op).then(function(parsed){
 task.analysis=parsed.analysis||"";
 task.prompts=parsed.prompts;
-task.listing=parsed.listing_copy||fallbackListing(task);
-if(viewTaskId===task.id){ renderAnalysis(); renderListing(); }
+if(viewTaskId===task.id){ renderAnalysis(); }
 }).catch(function(e){
 if(e&&e.status) noteRateLimit(e.status);
 if(op&&op.stopFlag) throw e;
 task.prompts=buildTemplatePrompts(task);
-task.listing=fallbackListing(task);
 task.analysis="";
-if(viewTaskId===task.id) renderListing();
-showNotice("「"+task.productName+"」自动分析未成功（"+errText(e)+"），已改用内置模板提示词继续生图，文案为模板版，请生成后自行修改。","warn");
+
+showNotice("「"+task.productName+"」自动分析未成功（"+errText(e)+"），已改用内置模板提示词继续生图。","warn");
 }).then(function(){ saveTask(task); });
 return analysisPromise.then(function(){
 var slots=taskSlots(task), total=slots.length;
