@@ -203,6 +203,16 @@ border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:
 .hist-item .hmeta{font-size:12.5px;color:var(--muted)}
 .hist-item .hbtns{display:flex;gap:8px;flex:none}
 .muted{color:var(--muted);font-size:13.5px}
+.stats-panel{margin-top:18px}
+.stats-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:12px}
+@media (max-width:920px){.stats-grid{grid-template-columns:repeat(2,1fr)}}
+.stat-item{background:var(--surface2);border:1px solid var(--line);border-radius:13px;padding:13px 14px}
+.stat-item .slabel{font-size:12.5px;color:var(--muted);font-weight:700}
+.stat-item .svalue{font-size:22px;font-weight:900;margin-top:3px}
+.stat-item .ssub{font-size:12.5px;color:var(--muted);margin-top:2px}
+.stats-controls{display:flex;gap:12px;flex-wrap:wrap;align-items:end;margin-top:14px}
+.stats-controls .price-field{flex:1 1 180px}
+.stats-controls label{display:block;font-size:12.5px;font-weight:700;color:var(--muted);margin-bottom:6px}
 footer{margin-top:26px;text-align:center;color:var(--muted);font-size:12.5px;line-height:1.8}
 
 /* ---------- modal & toast ---------- */
@@ -238,7 +248,7 @@ pointer-events:none;transition:.25s;z-index:60;max-width:92vw;text-align:center;
 <!-- ===== 密钥 ===== -->
 <section class="keybar" aria-label="ImAgen 密钥">
 <h1>Ozon 套图生成器 <span class="accent">· Tz出品</span></h1>
-<div class="version-note">版本 2026-12-20 · 双任务并行版（去文案）</div>
+<div class="version-note">版本 2026-12-20 · 费用统计版</div>
 <p>上传商品参考图（参考图 1 必填，参考图 2、3 选填，可传不同角度、配件、赠品、包装、细节），自动分析卖点并生成 Ozon 商品图，可自由勾选要生成的图（主图、优势/尺寸图、场景图、细节图、痛点对比图、深色副图，默认全选 6 张）。打开就能用，不用安装。</p>
 <div class="keyrow">
 <div class="field">
@@ -382,6 +392,23 @@ pointer-events:none;transition:.25s;z-index:60;max-width:92vw;text-align:center;
 </section>
 </div>
 
+<section class="panel stats-panel" aria-label="费用与数量统计">
+<h2><span class="step-num">¥</span>费用与数量统计（本机）</h2>
+<div class="stats-grid">
+<div class="stat-item"><div class="slabel">今日生成</div><div class="svalue"><span id="statsTodaySets">0</span> 套</div><div class="ssub">累计 <span id="statsTotalSets">0</span> 套</div></div>
+<div class="stat-item"><div class="slabel">今日图片</div><div class="svalue"><span id="statsTodayImages">0</span> 张</div><div class="ssub">累计 <span id="statsTotalImages">0</span> 张</div></div>
+<div class="stat-item"><div class="slabel">成功 / 失败</div><div class="svalue"><span id="statsTodaySuccess">0</span> / <span id="statsTodayFailed">0</span></div><div class="ssub">累计 <span id="statsTotalSuccess">0</span> / <span id="statsTotalFailed">0</span> 张</div></div>
+<div class="stat-item"><div class="slabel">今日估算费用</div><div class="svalue" id="statsTodayCost">未设置单价</div><div class="ssub">生图调用 <span id="statsTodayImageCalls">0</span> 次 · 分析 <span id="statsTodayAnalysisCalls">0</span> 次</div></div>
+<div class="stat-item"><div class="slabel">累计估算费用</div><div class="svalue" id="statsTotalCost">未设置单价</div><div class="ssub">生图调用 <span id="statsTotalImageCalls">0</span> 次 · 分析 <span id="statsTotalAnalysisCalls">0</span> 次</div></div>
+</div>
+<div class="stats-controls">
+<div class="price-field"><label for="imagePriceInput">单张图片费用（元）</label><input type="number" id="imagePriceInput" min="0" step="0.01" inputmode="decimal" placeholder="例如 0.50"></div>
+<div class="price-field"><label for="analysisPriceInput">单次分析费用（元）</label><input type="number" id="analysisPriceInput" min="0" step="0.01" inputmode="decimal" placeholder="例如 0.10"></div>
+<button class="btn" id="clearStatsBtn" type="button">清零统计</button>
+</div>
+<div class="hint">数量按套统计：一个提交的任务算一套（只勾选几张也算一套），整套结束时计入；单张重新生成不重复计套数，只计图片张数和费用。费用按实际调用次数估算（生图含自动重试的每次调用），单价请按你的 ImAgen 分组价格填写，估算以 ImAgen 后台账单为准。统计只保存在本机浏览器。</div>
+</section>
+
 <div class="below">
 
 <!-- ===== 历史记录 ===== -->
@@ -394,7 +421,7 @@ pointer-events:none;transition:.25s;z-index:60;max-width:92vw;text-align:center;
 
 <footer>
 图片由你自己的 ImAgen 账户生成（分析模型按你的密钥自动匹配 · 生图模型 gpt-image-2），接口只连接 aimgen.tech。<br>
-AI 生成图请核对产品外观与俄语文案后再上架；材质、容量等参数未确认前不要写进商品页。<br>版本 2026-12-20 · 双任务并行版（去文案）
+AI 生成图请核对产品外观与俄语文案后再上架；材质、容量等参数未确认前不要写进商品页。<br>版本 2026-12-20 · 费用统计版
 </footer>
 </div>
 
@@ -410,6 +437,7 @@ AI 生成图请核对产品外观与俄语文案后再上架；材质、容量�
 var API = "https://aimgen.tech/v1";
 var LS_KEY = "ozon_share_api_key";
 var LS_HISTORY = "ozon_share_history_v1";
+var LS_STATS = "ozon_share_stats_v1";
 
 var SLOTS = [
 {id:"main", label:"主图", file:"01-main"},
@@ -559,6 +587,120 @@ return String(s==null?"":s).replace(/[&<>"']/g,function(c){
 return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];
 });
 }
+
+/* ---------- 费用与数量统计（本机 localStorage） ---------- */
+function emptyStatsBucket(){ return {sets:0,images:0,success:0,failed:0,imageCalls:0,analysisCalls:0}; }
+function normalizeStatsBucket(b){
+var out=emptyStatsBucket();
+if(b&&typeof b==="object") Object.keys(out).forEach(function(k){
+var n=Number(b[k]); out[k]=(isFinite(n)&&n>0)?Math.floor(n):0;
+});
+return out;
+}
+function loadStats(){
+var s=null;
+try{ s=JSON.parse(localStorage.getItem(LS_STATS)||"null"); }catch(e){}
+if(!s||typeof s!=="object") s={};
+var days={};
+if(s.days&&typeof s.days==="object") Object.keys(s.days).forEach(function(k){ days[k]=normalizeStatsBucket(s.days[k]); });
+return {
+prices:{image:(s.prices&&s.prices.image!=null?String(s.prices.image):""),
+analysis:(s.prices&&s.prices.analysis!=null?String(s.prices.analysis):"")},
+total:normalizeStatsBucket(s.total), days:days
+};
+}
+var statsData=loadStats();
+function saveStats(){
+try{ localStorage.setItem(LS_STATS,JSON.stringify(statsData)); }catch(e){}
+}
+function statsTodayKey(){
+var d=new Date();
+return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+}
+function statsTodayBucket(){
+var k=statsTodayKey();
+if(!statsData.days[k]) statsData.days[k]=emptyStatsBucket();
+return statsData.days[k];
+}
+function statsPrice(kind){
+var raw=String(statsData.prices[kind]==null?"":statsData.prices[kind]).trim();
+if(raw==="") return null;
+var n=Number(raw);
+return (isFinite(n)&&n>=0)?n:null;
+}
+function statsCostText(bucket){
+var ip=statsPrice("image"), ap=statsPrice("analysis");
+if(ip===null||ap===null) return "未设置单价";
+return "¥"+(bucket.imageCalls*ip+bucket.analysisCalls*ap).toFixed(2);
+}
+function taskCostText(task){
+var ip=statsPrice("image"), ap=statsPrice("analysis");
+if(ip===null||ap===null) return "";
+var cost=(task.statsImageCalls||0)*ip+(task.statsAnalysisCalls||0)*ap;
+return " · 本套估算 ¥"+cost.toFixed(2);
+}
+function renderStats(){
+var today=statsTodayBucket(), total=statsData.total;
+$("statsTodaySets").textContent=today.sets;
+$("statsTotalSets").textContent=total.sets;
+$("statsTodayImages").textContent=today.images;
+$("statsTotalImages").textContent=total.images;
+$("statsTodaySuccess").textContent=today.success;
+$("statsTodayFailed").textContent=today.failed;
+$("statsTotalSuccess").textContent=total.success;
+$("statsTotalFailed").textContent=total.failed;
+$("statsTodayImageCalls").textContent=today.imageCalls;
+$("statsTodayAnalysisCalls").textContent=today.analysisCalls;
+$("statsTotalImageCalls").textContent=total.imageCalls;
+$("statsTotalAnalysisCalls").textContent=total.analysisCalls;
+$("statsTodayCost").textContent=statsCostText(today);
+$("statsTotalCost").textContent=statsCostText(total);
+}
+function syncStatsPriceInputs(){
+$("imagePriceInput").value=statsData.prices.image||"";
+$("analysisPriceInput").value=statsData.prices.analysis||"";
+}
+function bumpStats(field){
+statsData.total[field]=(statsData.total[field]||0)+1;
+var today=statsTodayBucket();
+today[field]=(today[field]||0)+1;
+saveStats(); renderStats();
+}
+function recordAnalysisCall(task){
+if(task) task.statsAnalysisCalls=(task.statsAnalysisCalls||0)+1;
+bumpStats("analysisCalls");
+}
+function recordImageCall(task){
+if(task) task.statsImageCalls=(task.statsImageCalls||0)+1;
+bumpStats("imageCalls");
+}
+function recordImageResult(task,ok){
+if(task){
+task.statsImages=(task.statsImages||0)+1;
+if(ok) task.statsSuccess=(task.statsSuccess||0)+1;
+else task.statsFailed=(task.statsFailed||0)+1;
+}
+bumpStats("images");
+bumpStats(ok?"success":"failed");
+}
+function countSetOnce(task){
+if(!task||task.statsCounted) return;
+task.statsCounted=true;
+bumpStats("sets");
+}
+$("imagePriceInput").addEventListener("input",function(){
+statsData.prices.image=this.value; saveStats(); renderStats(); renderQueue();
+});
+$("analysisPriceInput").addEventListener("input",function(){
+statsData.prices.analysis=this.value; saveStats(); renderStats(); renderQueue();
+});
+$("clearStatsBtn").addEventListener("click",function(){
+if(!confirm("确定要清零费用和数量统计吗？单价设置会保留，历史记录和图片不受影响。")) return;
+statsData.total=emptyStatsBucket();
+statsData.days={};
+saveStats(); renderStats(); renderQueue();
+toast("统计已清零");
+});
 function slotLabel(slot,task){
 if(slot.id==="advantages-or-size" && task && task.sizeInfo) return slot.labelSize;
 return slot.label;
@@ -822,6 +964,7 @@ var content=[{type:"text",text:analysisInstruction(task)}];
 taskRefs(task).forEach(function(ref){
 content.push({type:"image_url",image_url:{url:ref.analysisDataUrl||ref.dataUrl}});
 });
+recordAnalysisCall(task);
 var body={
 model:model,
 temperature:0.7,
@@ -850,6 +993,7 @@ return parsed;
 
 /* ---------- step 2: image generation ---------- */
 function generateOne(key,task,slot,op){
+recordImageCall(task);
 var form=new FormData();
 form.append("model","gpt-image-2");
 form.append("prompt",(task.prompts[slot.id]||"")+"\n"+refRoleInstruction(task));
@@ -1166,7 +1310,9 @@ refPreviews.sort(function(a,b){return a.role<b.role?-1:1;});
 var entry={
 id:task.id, name:task.productName, qty:task.qty, size:task.sizeInfo,
 notes:task.notes, time:Date.now(), analysis:task.analysis, selectedSlots:taskSlots(task).map(function(s){return s.id;}),
-prompts:task.prompts, listing:task.listing, previews:previews, refPreviews:refPreviews
+prompts:task.prompts, listing:task.listing, previews:previews, refPreviews:refPreviews,
+statsCounted:!!task.statsCounted, statsImageCalls:task.statsImageCalls||0, statsAnalysisCalls:task.statsAnalysisCalls||0,
+statsImages:task.statsImages||0, statsSuccess:task.statsSuccess||0, statsFailed:task.statsFailed||0
 };
 var list=loadHistory().filter(function(h){return h.id!==task.id;});
 list.unshift(entry);
@@ -1219,7 +1365,9 @@ file:null, dataUrl:null, analysisDataUrl:null,
 analysis:h.analysis||"", prompts:h.prompts||{}, listing:h.listing,
 results:{}, status:"done", progressText:"", progressPct:null, createdAt:h.time||Date.now(),
 persistable:false, persistCleared:true, recovered:false, downloadedSlots:[],
-selectedSlots:(Array.isArray(h.selectedSlots)&&h.selectedSlots.length)?h.selectedSlots.slice():null
+selectedSlots:(Array.isArray(h.selectedSlots)&&h.selectedSlots.length)?h.selectedSlots.slice():null,
+statsCounted:true, statsImageCalls:h.statsImageCalls||0, statsAnalysisCalls:h.statsAnalysisCalls||0,
+statsImages:h.statsImages||0, statsSuccess:h.statsSuccess||0, statsFailed:h.statsFailed||0
 };
 taskSlots(task).forEach(function(slot){
 var p=h.previews&&h.previews[slot.id];
@@ -1317,7 +1465,9 @@ fileType:(taskRef(task,"ref1")||{}).fileType||"image/png",
 prompts:task.prompts||{}, listing:task.listing||null, analysis:task.analysis||"",
 results:results, status:task.status, progressText:task.progressText||"",
 progressPct:task.progressPct, createdAt:task.createdAt||Date.now(),
-downloadedSlots:(task.downloadedSlots||[]).slice(),
+downloadedSlots:(task.downloadedSlots||[]).slice(), statsCounted:!!task.statsCounted,
+statsImageCalls:task.statsImageCalls||0, statsAnalysisCalls:task.statsAnalysisCalls||0,
+statsImages:task.statsImages||0, statsSuccess:task.statsSuccess||0, statsFailed:task.statsFailed||0,
 needsSet:!taskAllDone(task), pendingRegens:regens,
 completed:taskAllDone(task)&&regens.length===0, savedAt:Date.now()
 };
@@ -1455,6 +1605,8 @@ results:{}, status:"recovered", progressText:"已恢复，等待继续生成", p
 selectedSlots:(Array.isArray(rec.selectedSlots)&&rec.selectedSlots.length)?rec.selectedSlots.slice():null,
 createdAt:rec.createdAt||Date.now(), persistable:true, persistCleared:false,
 recovered:true, downloadedSlots:Array.isArray(rec.downloadedSlots)?rec.downloadedSlots.slice():[],
+statsCounted:!!rec.statsCounted, statsImageCalls:rec.statsImageCalls||0, statsAnalysisCalls:rec.statsAnalysisCalls||0,
+statsImages:rec.statsImages||0, statsSuccess:rec.statsSuccess||0, statsFailed:rec.statsFailed||0,
 _recoveredRegens:(Array.isArray(rec.pendingRegens)?rec.pendingRegens:[]).filter(function(id){
 return SLOTS.some(function(s){return s.id===id;});
 })
@@ -1538,7 +1690,7 @@ if(completedSaved) btns+='<button class="btn btn-sm" data-clear-saved="'+esc(tas
 return '<div class="queue-item'+(viewTaskId===task.id?" viewing":"")+'" data-view-task="'+esc(task.id)+'">'+
 '<div><b>'+esc(task.productName)+'</b> · '+esc(task.qty)+' 件 '+
 '<span class="badge '+(isCurrent?"doing":(completedSaved?"done":""))+'">'+taskStatusText(task)+'</span>'+
-'<div class="qmeta">'+esc(meta)+' · 已完成 '+taskDoneCount(task)+'/'+taskTotal(task)+' 张，点击查看</div></div>'+
+'<div class="qmeta">'+esc(meta)+' · 本套 '+taskTotal(task)+' 张 · 已完成 '+taskDoneCount(task)+'/'+taskTotal(task)+' 张'+taskCostText(task)+'，点击查看</div></div>'+
 (btns?'<div class="qbtns">'+btns+'</div>':"")+
 '</div>';
 }).join("");
@@ -1712,10 +1864,12 @@ return generateOneWithRetry(key,task,slot,function(retryNo){
 setProgress(task,"「"+slotLabel(slot,task)+"」生成失败，正在自动重试（第 "+retryNo+" 次）…",50);
 renderTaskView();
 },op).then(function(src){
+recordImageResult(task,true);
 task.results[slot.id]={status:"done",src:src};
 if(task.downloadedSlots) task.downloadedSlots=task.downloadedSlots.filter(function(id){return id!==slot.id;});
 toast("「"+task.productName+"」的"+slotLabel(slot,task)+"已重新生成");
 }).catch(function(e){
+recordImageResult(task,false);
 if(prevSrc){
 task.results[slot.id]={status:"done",src:prevSrc,previewOnly:!!prev.previewOnly};
 showNotice("「"+task.productName+"」的"+slotLabel(slot,task)+"重新生成失败（"+errText(e)+"），已保留原来的图，可再点重试。","warn");
@@ -1778,9 +1932,11 @@ return generateOneWithRetry(key,task,slot,function(retryNo){
 setProgress(task,"第 "+(i+1)+"/"+total+" 张「"+slotLabel(slot,task)+"」生成失败，正在自动重试（第 "+retryNo+" 次）…",10+(i/total)*88);
 renderTaskView();
 },op).then(function(src){
+recordImageResult(task,true);
 task.results[slot.id]={status:"done",src:src};
 if(task.downloadedSlots) task.downloadedSlots=task.downloadedSlots.filter(function(id){return id!==slot.id;});
 }).catch(function(e){
+recordImageResult(task,false);
 task.results[slot.id]={status:"fail",error:errText(e)};
 }).then(function(){
 finished++;
@@ -1796,6 +1952,7 @@ var okCount=taskDoneCount(task), totalCount=taskTotal(task);
 var failedNames=taskSlots(task).filter(function(s){return task.results[s.id]&&task.results[s.id].status==="fail";})
 .map(function(s){return slotLabel(s,task);});
 task.status=(op&&op.stopFlag)?"stopped":(okCount===totalCount?"done":"failed");
+countSetOnce(task);
 setProgress(task,okCount===totalCount?("所选 "+totalCount+" 张全部生成完成 🎉"):("生成结束：成功 "+okCount+" 张，失败 "+failedNames.length+" 张（"+failedNames.join("、")+"），可点「一键重试失败的图片」"),100);
 if(failedNames.length)
 toast("「"+task.productName+"」有 "+failedNames.length+" 张失败（"+failedNames.join("、")+"），进度已保存到本机，点结果区上方按钮可一键重试",6000);
@@ -1804,6 +1961,7 @@ saveTask(task);
 persistTask(task);
 }).catch(function(e){
 task.status="stopped";
+countSetOnce(task);
 setProgress(task,"已停止",0);
 taskSlots(task).forEach(function(s){
 if(task.results[s.id]&& (task.results[s.id].status==="waiting"||task.results[s.id].status==="doing"||task.results[s.id].status==="retrying"))
@@ -1843,7 +2001,8 @@ notes:$("notes").value.trim(),
 refs:draftRefsArray().map(cloneRef), file:null, dataUrl:null, analysisDataUrl:null,
 prompts:{}, listing:null, analysis:"",
 results:{}, status:"queued", progressText:"排队等待中", progressPct:0, selectedSlots:selIds,
-createdAt:Date.now(), persistable:true, persistCleared:false, recovered:false, downloadedSlots:[]
+createdAt:Date.now(), persistable:true, persistCleared:false, recovered:false, downloadedSlots:[],
+statsCounted:false, statsImageCalls:0, statsAnalysisCalls:0, statsImages:0, statsSuccess:0, statsFailed:0
 };
 syncTaskLegacy(task);
 taskSlots(task).forEach(function(s){ task.results[s.id]={status:"waiting"};});
@@ -1876,6 +2035,8 @@ $("sizeInfo").addEventListener("input",updateSecondSlotLabel);
 
 /* ---------- init ---------- */
 loadKey();
+syncStatsPriceInputs();
+renderStats();
 renderHistory();
 updateSecondSlotLabel();
 renderTaskView();
