@@ -179,7 +179,8 @@ border:4px solid var(--line);border-top-color:var(--blue2);animation:spin.8s lin
 .badge.fail{background:var(--err-bg);color:var(--err)}
 .card .errtext{font-size:12.5px;color:var(--err);word-break:break-word}
 .card .actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:auto}
-.card .actions .btn{flex:1;min-height:40px;padding:8px 6px;font-size:13px}
+.card .actions .btn{flex:1 1 40%;min-height:40px;padding:8px 6px;font-size:13px}
+.card .editnote{font-size:12.5px;color:var(--muted);word-break:break-word}
 .result-tools{display:none;gap:10px;flex-wrap:wrap;margin-bottom:16px}
 .analysis{display:none;margin-bottom:16px;background:var(--surface2);border:1px solid var(--line);border-radius:13px;padding:14px 16px;font-size:13.5px;white-space:pre-wrap;word-break:break-word}
 .analysis b{display:block;margin-bottom:5px}
@@ -233,6 +234,17 @@ footer{margin-top:26px;text-align:center;color:var(--muted);font-size:12.5px;lin
 position:absolute;top:16px;right:16px;width:44px;height:44px;border-radius:50%;
 border:none;background:var(--yellow);color:var(--yellow-ink);font-size:20px;font-weight:900;
 }
+.edit-modal{z-index:55}
+.edit-box{background:var(--surface);color:var(--ink);border-radius:18px;padding:20px;width:min(94vw,520px);max-height:92vh;overflow:auto;box-shadow:var(--shadow)}
+.edit-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:14px}
+.edit-head b{font-size:16px;word-break:break-word}
+.edit-close{width:40px;height:40px;flex:none;border-radius:50%;border:1px solid var(--line);background:var(--surface2);color:var(--ink);font-size:17px;font-weight:900}
+.edit-preview img{width:100%;max-height:44vh;object-fit:contain;border-radius:12px;background:var(--surface2);display:block}
+.edit-preview .edit-fail{border-radius:12px;background:var(--err-bg);color:var(--err);padding:34px 16px;text-align:center;font-size:13.5px;word-break:break-word}
+.edit-box textarea{min-height:96px}
+.edit-btns{display:flex;gap:10px;margin-top:16px}
+.edit-btns .btn{flex:1}
+@media (max-width:520px){.edit-box{padding:16px}.edit-preview img{max-height:36vh}}
 .toast{
 position:fixed;left:50%;bottom:calc(22px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
 transform:translateX(-50%) translateY(20px);background:var(--blue);color:#fff;
@@ -248,8 +260,8 @@ pointer-events:none;transition:.25s;z-index:60;max-width:92vw;text-align:center;
 <!-- ===== 密钥 ===== -->
 <section class="keybar" aria-label="ImAgen 密钥">
 <h1>Ozon 套图生成器 <span class="accent">· Tz出品</span></h1>
-<div class="version-note">版本 2026-12-20 · 费用统计版</div>
-<p>上传商品参考图（参考图 1 必填，参考图 2、3 选填，可传不同角度、配件、赠品、包装、细节），自动分析卖点并生成 Ozon 商品图，可自由勾选要生成的图（主图、优势/尺寸图、场景图、细节图、痛点对比图、深色副图，默认全选 6 张）。打开就能用，不用安装。</p>
+<div class="version-note">版本 2026-12-21 · 单张修改版</div>
+<p>上传商品参考图（参考图 1 必填，参考图 2、3 选填，可传不同角度、配件、赠品、包装、细节），自动分析卖点并生成 Ozon 商品图，可自由勾选要生成的图（主图、优势/尺寸图、场景图、细节图、痛点对比图、深色副图，默认全选 6 张）。打开就能用，不用安装。哪张不满意，点卡片上的「修改」写清要求，可单独按要求重做。</p>
 <div class="keyrow">
 <div class="field">
 <input type="password" id="apiKey" placeholder="粘贴 ImAgen 密钥（sk-…）" autocomplete="off" aria-label="ImAgen API 密钥">
@@ -353,7 +365,7 @@ pointer-events:none;transition:.25s;z-index:60;max-width:92vw;text-align:center;
 <button class="btn gen-btn" id="stopBtn" type="button" style="display:none;margin-top:10px">⏹ 停止全部生成（不清空排队）</button>
 <button class="btn gen-btn" id="clearQueueBtn" type="button" style="display:none;margin-top:10px">清空排队（不影响正在生成的任务）</button>
 <div class="notice" id="formNotice" role="alert"></div>
-<div class="hint" style="margin-top:12px">生成顺序：先深度分析产品卖点与隐藏卖点，再逐张出图。生成期间尽量不要关闭页面；万一误关或刷新，重新打开本页（同一设备、同一浏览器）可恢复未完成任务，已生成的图不会丢，点「继续生成」只接着生成没完成的。<b>生成中可以继续上传下一个产品点「加入队列」</b>，最多同时生成 2 套，第 3 套起自动排队，任一完成自动补位；每套内部仍逐张出图。遇到限流会自动退避重试并临时降为单任务生成，恢复后再升回双任务。哪张不满意可以单独重新生成，也会进同一调度。</div>
+<div class="hint" style="margin-top:12px">生成顺序：先深度分析产品卖点与隐藏卖点，再逐张出图。生成期间尽量不要关闭页面；万一误关或刷新，重新打开本页（同一设备、同一浏览器）可恢复未完成任务，已生成的图不会丢，点「继续生成」只接着生成没完成的。<b>生成中可以继续上传下一个产品点「加入队列」</b>，最多同时生成 2 套，第 3 套起自动排队，任一完成自动补位；每套内部仍逐张出图。遇到限流会自动退避重试并临时降为单任务生成，恢复后再升回双任务。哪张不满意可以单独重新生成，也可以点「修改」写清想改哪里单独重做，都会进同一调度，多张可分别提交。</div>
 </section>
 
 <!-- ===== 结果 ===== -->
@@ -406,7 +418,7 @@ pointer-events:none;transition:.25s;z-index:60;max-width:92vw;text-align:center;
 <div class="price-field"><label for="analysisPriceInput">单次分析费用（元）</label><input type="number" id="analysisPriceInput" min="0" step="0.01" inputmode="decimal" placeholder="例如 0.10"></div>
 <button class="btn" id="clearStatsBtn" type="button">清零统计</button>
 </div>
-<div class="hint">数量按套统计：一个提交的任务算一套（只勾选几张也算一套），整套结束时计入；单张重新生成不重复计套数，只计图片张数和费用。费用按实际调用次数估算（生图含自动重试的每次调用），单价请按你的 ImAgen 分组价格填写，估算以 ImAgen 后台账单为准。统计只保存在本机浏览器。</div>
+<div class="hint">数量按套统计：一个提交的任务算一套（只勾选几张也算一套），整套结束时计入；单张重新生成、按要求修改不重复计套数，只计图片张数和费用。费用按实际调用次数估算（生图含自动重试的每次调用），单价请按你的 ImAgen 分组价格填写，估算以 ImAgen 后台账单为准。统计只保存在本机浏览器。</div>
 </section>
 
 <div class="below">
@@ -421,13 +433,26 @@ pointer-events:none;transition:.25s;z-index:60;max-width:92vw;text-align:center;
 
 <footer>
 图片由你自己的 ImAgen 账户生成（分析模型按你的密钥自动匹配 · 生图模型 gpt-image-2），接口只连接 aimgen.tech。<br>
-AI 生成图请核对产品外观与俄语文案后再上架；材质、容量等参数未确认前不要写进商品页。<br>版本 2026-12-20 · 费用统计版
+AI 生成图请核对产品外观与俄语文案后再上架；材质、容量等参数未确认前不要写进商品页。<br>版本 2026-12-21 · 单张修改版
 </footer>
 </div>
 
 <div class="modal" id="modal" role="dialog" aria-label="图片放大预览">
 <button class="close" id="modalClose" type="button" aria-label="关闭">✕</button>
 <img id="modalImg" alt="放大预览">
+</div>
+<div class="modal edit-modal" id="editModal" role="dialog" aria-modal="true" aria-label="修改这张图">
+<div class="edit-box">
+<div class="edit-head"><b id="editTitle">修改这张图</b><button class="edit-close" id="editClose" type="button" aria-label="关闭">✕</button></div>
+<div class="edit-preview" id="editPreview"></div>
+<label class="flabel" for="editNoteInput">想怎么改？</label>
+<textarea id="editNoteInput" rows="4" maxlength="500" placeholder="例如：标题换大一点 / 人物换成男生 / 背景换成厨房 / 产品再放大"></textarea>
+<div class="hint">只改你写的地方，其余版式、配色、俄语文案和产品外观保持不变。留空则等同普通重新生成。修改会进生成队列（最多同时生成 2 个任务），多张可分别提交；关闭窗口不影响后台生成。</div>
+<div class="edit-btns">
+<button class="btn" id="editCancelBtn" type="button">取消</button>
+<button class="btn btn-yellow" id="editSubmitBtn" type="button">按要求重新生成</button>
+</div>
+</div>
 </div>
 <div class="toast" id="toast"></div>
 
@@ -996,7 +1021,13 @@ function generateOne(key,task,slot,op){
 recordImageCall(task);
 var form=new FormData();
 form.append("model","gpt-image-2");
-form.append("prompt",(task.prompts[slot.id]||"")+"\n"+refRoleInstruction(task));
+var prompt=(task.prompts[slot.id]||"")+"\n"+refRoleInstruction(task);
+var editNote=(op&&op.editNote)?String(op.editNote).trim():"";
+if(editNote){
+prompt+="\n\n【用户修改要求 · 最高优先级】用户对这一张图不满意，要求修改："+editNote+
+"\n请严格按上述要求修改这一张图；与原提示词冲突时以修改要求为准。除修改要求涉及之处外，其余版式、构图、配色、俄语标题与卖点文案、图标和徽章保持不变；产品外观保真约束不变：严格保持全部参考图中产品的形状、颜色、结构、配件数量和标识，不添加参考图里没有的配件或赠品，不编造材质、容量、尺寸等无法确认的参数。图内文案仍只用俄语，不出现中文、价格、折扣、联系方式或二维码。";
+}
+form.append("prompt",prompt);
 form.append("size","1024x1536");
 form.append("n","1");
 taskRefs(task).forEach(function(ref){
@@ -1078,10 +1109,12 @@ var html=taskSlots(task).map(function(slot,i){
 var r=task.results[slot.id]||{status:"waiting"};
 var qPos=queue.findIndex(function(op){return op.type==="regen"&&op.taskId===task.id&&op.slotId===slot.id;});
 var queued=qPos>=0;
-var qText=queued?("已加入队列（排队第 "+(qPos+1)+" 位），轮到时自动重做"):"";
+var queuedEdit=queued&&!!queue[qPos].editNote;
+var qText=queued?("已加入队列（排队第 "+(qPos+1)+" 位），轮到时自动"+(queuedEdit?"按要求修改":"重做")):"";
+var lastEditNote=(task.editNotes&&task.editNotes[slot.id])?task.editNotes[slot.id]:"";
 var badge,thumb,errHtml="",actions="";
 if(r.status==="done"){
-badge='<span class="badge done">'+(queued?"已完成 · 重做排队中":"已完成")+'</span>';
+badge='<span class="badge done">'+(queued?("已完成 · "+(queuedEdit?"修改":"重做")+"排队中"):"已完成")+'</span>';
 if(queued) errHtml='<div class="errtext" style="color:var(--muted)">'+esc(qText)+'</div>';
 thumb='<img src="'+esc(r.src)+'" alt="'+esc(slotLabel(slot,task))+'" data-zoom="'+slot.id+'" data-slot-img="'+slot.id+'">'+
 '<div class="state img-fallback">图片预览加载失败<br>原图已生成，可查看或下载'+
@@ -1089,6 +1122,7 @@ thumb='<img src="'+esc(r.src)+'" alt="'+esc(slotLabel(slot,task))+'" data-zoom="
 '<button class="btn" data-act="download" data-slot="'+slot.id+'" type="button">下载原图</button></div>';
 actions='<button class="btn btn-primary" data-act="view" data-slot="'+slot.id+'" type="button">查看</button>'+
 '<button class="btn" data-act="download" data-slot="'+slot.id+'" type="button">下载</button>'+
+'<button class="btn btn-yellow" data-act="edit" data-slot="'+slot.id+'" type="button">修改</button>'+
 '<button class="btn" data-act="regen" data-slot="'+slot.id+'" type="button">重新生成</button>';
 }else if(r.status==="retrying"){
 badge='<span class="badge doing">自动重试中…</span>';
@@ -1098,17 +1132,19 @@ errHtml='<div class="errtext">'+esc(r.error||"")+'</div>';
 badge='<span class="badge doing">生成中…</span>';
 thumb='<div class="state"><div class="spinner"></div>正在生成，约 1-3 分钟'+(r.attempt?("（第 "+r.attempt+" 次尝试）"):"")+'</div>';
 }else if(r.status==="fail"){
-badge='<span class="badge fail">'+(queued?"失败 · 重试排队中":"失败")+'</span>';
+badge='<span class="badge fail">'+(queued?("失败 · "+(queuedEdit?"修改":"重试")+"排队中"):"失败")+'</span>';
 thumb='<div class="state">⚠️<br>'+(queued?esc(qText):"这张没生成成功")+'</div>';
 errHtml='<div class="errtext">'+esc(r.error||"未知错误")+'</div>';
-actions='<button class="btn btn-yellow" data-act="regen" data-slot="'+slot.id+'" type="button">'+(queued?"已排队，等待重做":"重试这张")+'</button>';
+actions='<button class="btn btn-yellow" data-act="regen" data-slot="'+slot.id+'" type="button">'+(queued?("已排队，等待"+(queuedEdit?"修改":"重做")):"重试这张")+'</button>'+
+'<button class="btn" data-act="edit" data-slot="'+slot.id+'" type="button">修改</button>';
 }else{
 badge='<span class="badge">'+(task.status==="queued"?"排队等待中":(task.status==="recovered"?"已恢复待继续":"等待中"))+'</span>';
 thumb='<div class="state">第 '+(i+1)+' 张<br>'+esc(slotLabel(slot,task))+'</div>';
 }
 return '<div class="card"><div class="thumb">'+thumb+'</div>'+
 '<div class="meta"><div class="title"><span>'+(i+1)+'. '+esc(slotLabel(slot,task))+'</span>'+badge+'</div>'+
-errHtml+(actions?'<div class="actions">'+actions+'</div>':"")+'</div></div>';
+errHtml+(lastEditNote?'<div class="editnote">上次修改要求：'+esc(lastEditNote)+'</div>':"")+
+(actions?'<div class="actions">'+actions+'</div>':"")+'</div></div>';
 }).join("");
 $("cards").innerHTML=html;
 var failedSlots=taskSlots(task).filter(function(s){return task.results[s.id]&&task.results[s.id].status==="fail";});
@@ -1134,6 +1170,7 @@ else toast("这张图还没有原图可查看");
 }
 if(btn.getAttribute("data-act")==="download") downloadSlot(task,slot);
 if(btn.getAttribute("data-act")==="regen") regenSlot(task,slot);
+if(btn.getAttribute("data-act")==="edit") openEditModal(task,slot);
 });
 $("cards").addEventListener("error",function(e){
 var img=e.target;
@@ -1153,6 +1190,43 @@ if(thumb) thumb.classList.add("img-broken");
 },true);
 $("modalClose").addEventListener("click",function(){$("modal").classList.remove("open");});
 $("modal").addEventListener("click",function(e){ if(e.target===this) this.classList.remove("open");});
+
+/* ---------- 单张修改：弹窗写要求，按要求单独重做这一张 ---------- */
+var editTarget=null; /* {taskId,slotId} */
+function openEditModal(task,slot){
+editTarget={taskId:task.id,slotId:slot.id};
+$("editTitle").textContent="修改「"+slotLabel(slot,task)+"」· "+task.productName;
+var r=task.results[slot.id]||{};
+if(r.src){
+$("editPreview").innerHTML='<img src="'+esc(r.src)+'" alt="'+esc(slotLabel(slot,task))+'预览">';
+}else{
+$("editPreview").innerHTML='<div class="edit-fail">⚠️ 这张还没有生成成功'+(r.error?("<br>"+esc(r.error)):"")+'<br>写清修改要求（或留空）后点「按要求重新生成」即可重试。</div>';
+}
+$("editNoteInput").value=(task.editNotes&&task.editNotes[slot.id])||"";
+$("editModal").classList.add("open");
+setTimeout(function(){ $("editNoteInput").focus();},60);
+}
+function closeEditModal(){
+$("editModal").classList.remove("open");
+editTarget=null;
+}
+$("editCancelBtn").addEventListener("click",closeEditModal);
+$("editClose").addEventListener("click",closeEditModal);
+$("editModal").addEventListener("click",function(e){ if(e.target===this) closeEditModal();});
+document.addEventListener("keydown",function(e){
+if(e.key!=="Escape") return;
+if($("editModal").classList.contains("open")) closeEditModal();
+else if($("modal").classList.contains("open")) $("modal").classList.remove("open");
+});
+$("editSubmitBtn").addEventListener("click",function(){
+if(!editTarget) return;
+var task=getTask(editTarget.taskId);
+var slot=SLOTS.filter(function(x){return x.id===editTarget.slotId;})[0];
+if(!task||!slot){ closeEditModal(); return;}
+var note=$("editNoteInput").value.trim();
+/* 提交成功才关窗；没密钥/没参考图/已在队列时保留窗口和输入，避免要求丢失或重复扣费 */
+if(regenSlot(task,slot,note)) closeEditModal();
+});
 
 function renderAnalysis(){
 var task=viewedTask(), box=$("analysisBox");
@@ -1310,7 +1384,7 @@ refPreviews.sort(function(a,b){return a.role<b.role?-1:1;});
 var entry={
 id:task.id, name:task.productName, qty:task.qty, size:task.sizeInfo,
 notes:task.notes, time:Date.now(), analysis:task.analysis, selectedSlots:taskSlots(task).map(function(s){return s.id;}),
-prompts:task.prompts, listing:task.listing, previews:previews, refPreviews:refPreviews,
+prompts:task.prompts, listing:task.listing, editNotes:task.editNotes||{}, previews:previews, refPreviews:refPreviews,
 statsCounted:!!task.statsCounted, statsImageCalls:task.statsImageCalls||0, statsAnalysisCalls:task.statsAnalysisCalls||0,
 statsImages:task.statsImages||0, statsSuccess:task.statsSuccess||0, statsFailed:task.statsFailed||0
 };
@@ -1362,7 +1436,7 @@ return {role:(r.role==="main"?"ref1":r.role),file:dataUrlToFile(r.src,r.fileName
 dataUrl:r.src,analysisDataUrl:r.src,fileName:r.fileName||"reference.png",fileType:r.fileType||"image/png"};
 }),
 file:null, dataUrl:null, analysisDataUrl:null,
-analysis:h.analysis||"", prompts:h.prompts||{}, listing:h.listing,
+analysis:h.analysis||"", prompts:h.prompts||{}, listing:h.listing, editNotes:h.editNotes||{},
 results:{}, status:"done", progressText:"", progressPct:null, createdAt:h.time||Date.now(),
 persistable:false, persistCleared:true, recovered:false, downloadedSlots:[],
 selectedSlots:(Array.isArray(h.selectedSlots)&&h.selectedSlots.length)?h.selectedSlots.slice():null,
@@ -1378,7 +1452,7 @@ tasks.push(task);
 }
 viewTaskId=task.id;
 renderTaskView();
-showNotice("这是历史记录，图片为压缩预览。想重新生成某张，请先在左侧重新上传参考图，再点该图的「重新生成」（会进同一调度，不打断正在生成的任务）。","warn");
+showNotice("这是历史记录，图片为压缩预览。想重新生成某张，请先在左侧重新上传参考图，再点该图的「修改」写要求重做，或点「重新生成」（会进同一调度，不打断正在生成的任务）。","warn");
 window.scrollTo({top:0,behavior:"smooth"});
 });
 
@@ -1462,7 +1536,7 @@ dataUrl:(taskRef(task,"ref1")||{}).dataUrl||null,
 analysisDataUrl:(taskRef(task,"ref1")||{}).analysisDataUrl||(taskRef(task,"ref1")||{}).dataUrl||null,
 fileName:(taskRef(task,"ref1")||{}).fileName||"reference.png",
 fileType:(taskRef(task,"ref1")||{}).fileType||"image/png",
-prompts:task.prompts||{}, listing:task.listing||null, analysis:task.analysis||"",
+prompts:task.prompts||{}, listing:task.listing||null, editNotes:task.editNotes||{}, analysis:task.analysis||"",
 results:results, status:task.status, progressText:task.progressText||"",
 progressPct:task.progressPct, createdAt:task.createdAt||Date.now(),
 downloadedSlots:(task.downloadedSlots||[]).slice(), statsCounted:!!task.statsCounted,
@@ -1550,11 +1624,11 @@ task.status="queued"; task.progressText="排队等待中"; task.progressPct=0;
 enqueue({type:"set",taskId:task.id}); started++;
 regens.forEach(function(slotId){
 var r=task.results[slotId];
-if(r&&r.status==="done") enqueue({type:"regen",taskId:task.id,slotId:slotId});
+if(r&&r.status==="done") enqueue({type:"regen",taskId:task.id,slotId:slotId,editNote:(task.editNotes&&task.editNotes[slotId])||""});
 });
 }else{
 task.status="done";
-regens.forEach(function(slotId){ enqueue({type:"regen",taskId:task.id,slotId:slotId}); started++; });
+regens.forEach(function(slotId){ enqueue({type:"regen",taskId:task.id,slotId:slotId,editNote:(task.editNotes&&task.editNotes[slotId])||""}); started++;});
 }
 saveTask(task);
 });
@@ -1600,7 +1674,7 @@ fileName:r.fileName||"reference.png",fileType:r.fileType||"image/png"};
 }),
 file:null, fileName:rec.fileName||"reference.png", fileType:rec.fileType||"image/png",
 dataUrl:rec.dataUrl||null, analysisDataUrl:rec.analysisDataUrl||rec.dataUrl||null,
-prompts:rec.prompts||{}, listing:rec.listing||null, analysis:rec.analysis||"",
+prompts:rec.prompts||{}, listing:rec.listing||null, editNotes:rec.editNotes||{}, analysis:rec.analysis||"",
 results:{}, status:"recovered", progressText:"已恢复，等待继续生成", progressPct:0,
 selectedSlots:(Array.isArray(rec.selectedSlots)&&rec.selectedSlots.length)?rec.selectedSlots.slice():null,
 createdAt:rec.createdAt||Date.now(), persistable:true, persistCleared:false,
@@ -1824,22 +1898,35 @@ toast("请先在左侧重新上传「"+task.productName+"」的参考图 1");
 $("drop-ref1").scrollIntoView({behavior:"smooth",block:"center"});
 return false;
 }
-function regenSlot(task,slot){
-var key=getKey(); if(!key){ needKey(); return;}
-if(!ensureTaskFile(task)) return;
+/* editNote 为字符串时是「按要求修改」（空字符串等同普通重新生成），
+不传时是普通重新生成。返回是否成功加入队列。 */
+function regenSlot(task,slot,editNote){
+var isEdit=(typeof editNote==="string");
+var note=isEdit?editNote.trim():"";
+if(isEdit){
+if(!task.editNotes) task.editNotes={};
+task.editNotes[slot.id]=note; /* 保留最近一次修改要求，再打开窗口时预填 */
+saveTask(task);
+}
+var key=getKey(); if(!key){ needKey(); return false;}
+if(!ensureTaskFile(task)) return false;
 var already=runningOps.some(function(op){return op.type==="regen"&&op.taskId===task.id&&op.slotId===slot.id;})||
 queue.some(function(op){return op.type==="regen"&&op.taskId===task.id&&op.slotId===slot.id;});
-if(already){ toast("「"+slotLabel(slot,task)+"」已经在队列里了，轮到时会自动重做",3600); renderTaskView(); return; }
+if(already){
+toast("「"+slotLabel(slot,task)+"」已经在队列里了，轮到时会自动"+(note?"按要求修改":"重做")+"，不会重复扣费",4200);
+renderTaskView(); return false;
+}
 if(!task.prompts[slot.id]) task.prompts=buildTemplatePrompts(task);
 task.persistable=true; task.persistCleared=false;
 var wasBusy=isBusy();
 var pos=queue.length+1;
-enqueue({type:"regen",taskId:task.id,slotId:slot.id});
+enqueue({type:"regen",taskId:task.id,slotId:slot.id,editNote:note});
 if(wasBusy)
-toast("「"+slotLabel(slot,task)+"」已加入队列（排队第 "+pos+" 位），轮到时自动重做",4200);
+toast("「"+slotLabel(slot,task)+"」已加入队列（排队第 "+pos+" 位），轮到时自动"+(note?"按要求修改":"重做"),4200);
 else
-toast("开始重新生成「"+slotLabel(slot,task)+"」…",3600);
+toast(note?("开始按要求修改「"+slotLabel(slot,task)+"」…"):("开始重新生成「"+slotLabel(slot,task)+"」…"),3600);
 renderTaskView();
+return true;
 }
 $("retryFailedBtn").addEventListener("click",function(){
 var task=viewedTask(); if(!task) return;
@@ -1854,28 +1941,29 @@ failed.forEach(function(slot){ regenSlot(task,slot); });
 function runRegenOp(op,task){
 var slot=SLOTS.filter(function(s){return s.id===op.slotId;})[0];
 var key=getKey();
+var isEdit=!!(op&&op.editNote);
 var prev=task.results[slot.id]||{};
 var prevSrc=(prev.status==="done"&&prev.src)?prev.src:null;
 task.results[slot.id]={status:"doing",src:prevSrc,previewOnly:!!prev.previewOnly};
-setProgress(task,"正在重新生成「"+slotLabel(slot,task)+"」…",50);
+setProgress(task,(isEdit?"正在按要求修改「":"正在重新生成「")+slotLabel(slot,task)+"」…",50);
 saveTask(task);
 renderTaskView();
 return generateOneWithRetry(key,task,slot,function(retryNo){
-setProgress(task,"「"+slotLabel(slot,task)+"」生成失败，正在自动重试（第 "+retryNo+" 次）…",50);
+setProgress(task,"「"+slotLabel(slot,task)+"」"+(isEdit?"修改":"")+"生成失败，正在自动重试（第 "+retryNo+" 次）…",50);
 renderTaskView();
 },op).then(function(src){
 recordImageResult(task,true);
 task.results[slot.id]={status:"done",src:src};
 if(task.downloadedSlots) task.downloadedSlots=task.downloadedSlots.filter(function(id){return id!==slot.id;});
-toast("「"+task.productName+"」的"+slotLabel(slot,task)+"已重新生成");
+toast("「"+task.productName+"」的"+slotLabel(slot,task)+(isEdit?"已按要求重新生成":"已重新生成"));
 }).catch(function(e){
 recordImageResult(task,false);
 if(prevSrc){
 task.results[slot.id]={status:"done",src:prevSrc,previewOnly:!!prev.previewOnly};
-showNotice("「"+task.productName+"」的"+slotLabel(slot,task)+"重新生成失败（"+errText(e)+"），已保留原来的图，可再点重试。","warn");
+showNotice("「"+task.productName+"」的"+slotLabel(slot,task)+(isEdit?"按要求修改":"重新生成")+"失败（"+errText(e)+"），已保留原来的图，可再点「修改」调整要求重试。","warn");
 }else{
 task.results[slot.id]={status:"fail",error:errText(e)};
-toast("「"+slotLabel(slot,task)+"」重新生成仍失败："+errText(e)+"，可再点重试",5200);
+toast("「"+slotLabel(slot,task)+"」"+(isEdit?"按要求修改":"重新生成")+"仍失败："+errText(e)+"，可再点「修改」调整要求重试",5200);
 }
 }).then(function(){
 if(task.status!=="generating") task.status=taskDoneCount(task)===taskTotal(task)?"done":task.status;
@@ -1999,7 +2087,7 @@ qty:Math.max(1,Math.min(999,parseInt($("qty").value,10)||1)),
 sizeInfo:$("sizeInfo").value.trim(),
 notes:$("notes").value.trim(),
 refs:draftRefsArray().map(cloneRef), file:null, dataUrl:null, analysisDataUrl:null,
-prompts:{}, listing:null, analysis:"",
+prompts:{}, listing:null, editNotes:{}, analysis:"",
 results:{}, status:"queued", progressText:"排队等待中", progressPct:0, selectedSlots:selIds,
 createdAt:Date.now(), persistable:true, persistCleared:false, recovered:false, downloadedSlots:[],
 statsCounted:false, statsImageCalls:0, statsAnalysisCalls:0, statsImages:0, statsSuccess:0, statsFailed:0
