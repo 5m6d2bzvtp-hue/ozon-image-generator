@@ -260,7 +260,7 @@ pointer-events:none;transition:.25s;z-index:60;max-width:92vw;text-align:center;
 <!-- ===== 密钥 ===== -->
 <section class="keybar" aria-label="ImAgen 密钥">
 <h1>Ozon 套图生成器 <span class="accent">· Tz出品</span></h1>
-<div class="version-note">版本 2026-12-21 · 单张修改版</div>
+<div class="version-note">版本 2026-12-22 · 提速版</div>
 <p>上传商品参考图（参考图 1 必填，参考图 2、3 选填，可传不同角度、配件、赠品、包装、细节），自动分析卖点并生成 Ozon 商品图，可自由勾选要生成的图（主图、优势/尺寸图、场景图、细节图、痛点对比图、深色副图，默认全选 6 张）。打开就能用，不用安装。哪张不满意，点卡片上的「修改」写清要求，可单独按要求重做。</p>
 <div class="keyrow">
 <div class="field">
@@ -323,7 +323,7 @@ pointer-events:none;transition:.25s;z-index:60;max-width:92vw;text-align:center;
 </div>
 </div>
 </div>
-<div class="hint">三张图随便传：不同角度、配件、赠品、包装、细节都行，系统会综合全部图片分析。图片里确实有赠品/配件时才会写进卖点，没有不会编造。</div>
+<div class="hint">三张图随便传：不同角度、配件、赠品、包装、细节都行，系统会综合全部图片分析。图片里确实有赠品/配件时才会写进卖点，没有不会编造。过大的参考图会自动压缩（最长边超过 1536px 时等比缩小）再用于分析与生图，上传更快；压缩只在本机浏览器完成，不会上传到别处。</div>
 
 <label class="flabel" for="productName">产品名称 <span class="req">*</span></label>
 <input type="text" id="productName" placeholder="例如：带盖带把手拉面碗" maxlength="80">
@@ -365,7 +365,7 @@ pointer-events:none;transition:.25s;z-index:60;max-width:92vw;text-align:center;
 <button class="btn gen-btn" id="stopBtn" type="button" style="display:none;margin-top:10px">⏹ 停止全部生成（不清空排队）</button>
 <button class="btn gen-btn" id="clearQueueBtn" type="button" style="display:none;margin-top:10px">清空排队（不影响正在生成的任务）</button>
 <div class="notice" id="formNotice" role="alert"></div>
-<div class="hint" style="margin-top:12px">生成顺序：先深度分析产品卖点与隐藏卖点，再逐张出图。生成期间尽量不要关闭页面；万一误关或刷新，重新打开本页（同一设备、同一浏览器）可恢复未完成任务，已生成的图不会丢，点「继续生成」只接着生成没完成的。<b>生成中可以继续上传下一个产品点「加入队列」</b>，最多同时生成 2 套，第 3 套起自动排队，任一完成自动补位；每套内部仍逐张出图。遇到限流会自动退避重试并临时降为单任务生成，恢复后再升回双任务。哪张不满意可以单独重新生成，也可以点「修改」写清想改哪里单独重做，都会进同一调度，多张可分别提交。</div>
+<div class="hint" style="margin-top:12px">生成顺序：先深度分析产品卖点与隐藏卖点，再出图（每套最多 2 张同时生成）。生成期间尽量不要关闭页面；万一误关或刷新，重新打开本页（同一设备、同一浏览器）可恢复未完成任务，已生成的图不会丢，点「继续生成」只接着生成没完成的。<b>生成中可以继续上传下一个产品点「加入队列」</b>，最多同时生成 2 套，第 3 套起自动排队，任一完成自动补位；每套内部最多 2 张同时生成，生图请求总并发不超过 3。遇到限流会自动退避重试并临时降为单任务逐张生成，恢复后再升回并行。哪张不满意可以单独重新生成，也可以点「修改」写清想改哪里单独重做，都会进同一调度，多张可分别提交。</div>
 </section>
 
 <!-- ===== 结果 ===== -->
@@ -433,7 +433,7 @@ pointer-events:none;transition:.25s;z-index:60;max-width:92vw;text-align:center;
 
 <footer>
 图片由你自己的 ImAgen 账户生成（分析模型按你的密钥自动匹配 · 生图模型 gpt-image-2），接口只连接 aimgen.tech。<br>
-AI 生成图请核对产品外观与俄语文案后再上架；材质、容量等参数未确认前不要写进商品页。<br>版本 2026-12-21 · 单张修改版
+AI 生成图请核对产品外观与俄语文案后再上架；材质、容量等参数未确认前不要写进商品页。<br>版本 2026-12-22 · 提速版
 </footer>
 </div>
 
@@ -483,13 +483,42 @@ var REF_ROLES=[
 /* draft.refs 按窗口保存参考图：{ref1:{file,dataUrl,analysisDataUrl,fileName,fileType}|null, ref2:..., ref3:...}，不预设每张图的角色 */
 var draft = {refs:{ref1:null,ref2:null,ref3:null}};
 /* 任务队列：tasks 保存每个任务的独立状态；queue 是待处理操作。
-   受控并行：最多同时执行 2 个操作（两套图），每套内部仍逐张生成；限流频繁时自动降为 1。 */
+   受控并行：最多同时执行 2 个操作（两套图），每套内部最多 2 张同时生成，
+   生图请求全局总并发不超过 3（信号量控制）；限流频繁时临时降为单任务逐张、总并发 1。 */
 var tasks = [];        // task: {id,productName,qty,sizeInfo,notes,refs:[{role,file,dataUrl,analysisDataUrl,fileName,fileType}],
                        //        prompts,listing,analysis,results,status,progressText,progressPct,createdAt}
 var queue = [];        // op: {type:"set"|"regen", taskId, slotId?, stopFlag, aborters:[]}
 var runningOps = [];   // 正在执行的操作（最多 MAX_PARALLEL 个，同一任务最多 1 个）
 var MAX_PARALLEL = 2;
-var parallelLimit = 2; // 当前并行上限，限流时临时降为 1
+var parallelLimit = 2; // 当前操作并行上限，限流时临时降为 1
+var MAX_IMAGE_CONCURRENT = 3; // 生图请求全局总并发上限（两套各 2 张时也不会冲到 4）
+var throttled = false; // 限流降速中：单任务 + 套内逐张 + 总并发 1
+var imageActive = 0;   // 正在发出的生图请求数
+var imageWaiters = []; // 等待生图并发名额的请求（FIFO）
+var lastImageStartAt = 0; // 上一张图实际发出时间，同批两张错峰约 1 秒
+function imageConcurrencyLimit(){ return throttled?1:MAX_IMAGE_CONCURRENT; }
+/* 生图并发信号量：所有生图请求（整套/单张修改/重做/重试的每次尝试）都先领名额再发出，
+   退避等待期间不占名额。被停止的操作在等待中会被直接放行并返回 false，调用方不再发请求。 */
+function acquireImageSlot(op){
+return new Promise(function(resolve){
+imageWaiters.push({resolve:resolve,op:op||null});
+pumpImageSlots();
+});
+}
+function pumpImageSlots(){
+while(imageWaiters.length){
+var w=imageWaiters[0];
+if(w.op&&w.op.stopFlag){ imageWaiters.shift(); w.resolve(false); continue; }
+if(imageActive>=imageConcurrencyLimit()) break;
+imageWaiters.shift();
+imageActive++;
+w.resolve(true);
+}
+}
+function releaseImageSlot(){
+imageActive=Math.max(0,imageActive-1);
+pumpImageSlots();
+}
 var lastStartAt = 0;   // 上一个操作启动时间，两个任务错开启动
 var startTimer = null, throttleTimer = null;
 var rateLimitHits = []; // 近期 429/5xx 时间戳
@@ -505,9 +534,10 @@ if(status!==429&&!(status>=500&&status<600)) return;
 var now=Date.now();
 rateLimitHits=rateLimitHits.filter(function(ts){return now-ts<60000;});
 rateLimitHits.push(now);
-if(rateLimitHits.length>=2&&parallelLimit>1){
+if(rateLimitHits.length>=2&&!throttled){
+throttled=true;
 parallelLimit=1;
-toast("接口限流或不稳定，已自动降为单任务生成，恢复后自动升回双任务",5200);
+toast("接口限流或不稳定，已自动降速：单任务、套内逐张生成，恢复后自动升回并行",5200);
 renderQueue();
 }
 if(throttleTimer) clearTimeout(throttleTimer);
@@ -515,10 +545,11 @@ throttleTimer=setTimeout(function(){
 throttleTimer=null;
 var n=Date.now();
 rateLimitHits=rateLimitHits.filter(function(ts){return n-ts<60000;});
-if(parallelLimit<MAX_PARALLEL&&rateLimitHits.length<2){
+if(throttled&&rateLimitHits.length<2){
+throttled=false;
 parallelLimit=MAX_PARALLEL;
-toast("接口已恢复，恢复双任务并行生成",4200);
-renderQueue(); processQueue();
+toast("接口已恢复，恢复双任务、套内 2 张并行生成",4200);
+renderQueue(); pumpImageSlots(); processQueue();
 }
 },120000);
 }
@@ -582,7 +613,8 @@ function cloneRef(ref){
 return {role:ref.role,file:ref.file||null,dataUrl:ref.dataUrl||null,
 analysisDataUrl:ref.analysisDataUrl||ref.dataUrl||null,
 fileName:ref.fileName||(ref.file&&ref.file.name)||"reference.png",
-fileType:ref.fileType||(ref.file&&ref.file.type)||"image/png"};
+fileType:ref.fileType||(ref.file&&ref.file.type)||"image/png",
+fileSize:ref.fileSize||(ref.file&&ref.file.size)||0,compressed:!!ref.compressed};
 }
 function refRoleInstruction(task){
 var refs=taskRefs(task);
@@ -837,7 +869,7 @@ REF_ROLES.forEach(function(rr){ draft.refs[rr.id]=null; renderRef(rr.id); });
 function setRefFile(role,f){
 if(!/^image\//.test(f.type)){ toast("请选择图片文件"); return;}
 if(f.size>20*1024*1024){ toast("图片太大了（超过 20MB），请压缩后再上传"); return;}
-var ref={role:role,file:f,dataUrl:null,analysisDataUrl:null,
+var ref={role:role,file:f,dataUrl:null,analysisDataUrl:null,compressing:true,compressed:false,
 fileName:f.name||"reference.png",fileType:f.type||"image/png",fileSize:f.size};
 draft.refs[role]=ref;
 var reader=new FileReader();
@@ -846,10 +878,65 @@ if(draft.refs[role]!==ref) return; /* 读取期间已更换/删除 */
 ref.dataUrl=reader.result;
 ref.analysisDataUrl=ref.dataUrl;
 renderRef(role);
-makeAnalysisDataUrl(ref);
 showNotice("");
+/* 过大的参考图先在本机自动压缩，压缩后的图用于分析、生图和保存；压缩完成前不让提交，避免任务带上原图 */
+compressRefImage(ref).then(function(){
+if(draft.refs[role]!==ref) return;
+ref.compressing=false;
+ref.analysisDataUrl=ref.dataUrl;
+renderRef(role);
+makeAnalysisDataUrl(ref);
+});
+};
+reader.onerror=function(){
+if(draft.refs[role]!==ref) return;
+ref.compressing=false;
+toast("参考图读取失败，请重新选择图片");
 };
 reader.readAsDataURL(f);
+}
+/* 参考图自动压缩：最长边超过 1536px 时等比缩到 1536px，转 JPEG 质量 0.85；
+   原图尺寸已在阈值内、或压缩后反而更大时保留原图；带透明通道的图保留 PNG 格式缩放，不丢透明。
+   全部在本机浏览器用 canvas 完成，不上传到别处。 */
+function compressRefImage(ref){
+return new Promise(function(resolve){
+if(!ref||!ref.dataUrl){ resolve(false); return;}
+var img=new Image();
+img.onload=function(){
+try{
+var w=img.naturalWidth,h=img.naturalHeight,maxDim=Math.max(w,h);
+if(!w||!h||maxDim<=1536){ resolve(false); return;}
+var scale=1536/maxDim;
+var c=document.createElement("canvas");
+c.width=Math.max(1,Math.round(w*scale)); c.height=Math.max(1,Math.round(h*scale));
+var ctx=c.getContext("2d");
+ctx.drawImage(img,0,0,c.width,c.height);
+var hasAlpha=false;
+if(/png|webp/i.test(ref.fileType||"")){
+try{
+var px=ctx.getImageData(0,0,c.width,c.height).data;
+for(var i=3;i<px.length;i+=4){ if(px[i]<255){ hasAlpha=true; break; } }
+}catch(e){ hasAlpha=true; /* 读不到像素时按有透明处理，保 PNG 不丢透明 */ }
+}
+var mime=hasAlpha?"image/png":"image/jpeg";
+var out=c.toDataURL(mime,0.85);
+if(!out||out.length>=ref.dataUrl.length){ resolve(false); return;}
+var base=String(ref.fileName||"reference").replace(/\.[^.]+$/,"")||"reference";
+ref.fileName=base+(mime==="image/png"?".png":".jpg");
+ref.fileType=mime;
+ref.dataUrl=out;
+ref.file=dataUrlToFile(out,ref.fileName,mime);
+ref.fileSize=ref.file?ref.file.size:Math.round(out.length*3/4);
+ref.compressed=true;
+resolve(true);
+}catch(e){ resolve(false); }
+};
+img.onerror=function(){ resolve(false); };
+img.src=ref.dataUrl;
+});
+}
+function draftRefsCompressing(){
+return draftRefsArray().some(function(r){ return r.compressing; });
 }
 function makeAnalysisDataUrl(ref){
 var dataUrl=ref.dataUrl;
@@ -1058,13 +1145,29 @@ throw new Error("生图接口返回里没有图片数据");
 });
 }
 
-/* 单张自动重试：最多共 3 次尝试；密钥/余额等重试无用的错误不重试 */
+/* 单张自动重试：最多共 3 次尝试；密钥/余额等重试无用的错误不重试。
+   每次尝试先领全局生图并发名额（总并发不超过 3，限流降速时为 1），退避等待不占名额；
+   已有图在生成时，新图与上一张的发出间隔错开约 1 秒，避免同一瞬间并发打接口。 */
 function sleepMs(ms){ return new Promise(function(res){ setTimeout(res,ms); }); }
+function stoppedError(){ var e=new Error("已停止"); e.name="AbortError"; e.stopped=true; return e; }
 function generateOneWithRetry(key,task,slot,onRetry,op){
 var attempt=0;
 function tryOnce(){
 attempt++;
-return generateOne(key,task,slot,op).catch(function(e){
+return acquireImageSlot(op).then(function(granted){
+if(!granted||(op&&op.stopFlag)){
+if(granted) releaseImageSlot();
+throw stoppedError();
+}
+var wait=(imageActive>1)?(1000-(Date.now()-lastImageStartAt)):0;
+var stagger=(wait>0)?sleepMs(wait):Promise.resolve();
+return stagger.then(function(){
+if(op&&op.stopFlag){ releaseImageSlot(); throw stoppedError(); }
+lastImageStartAt=Date.now();
+return generateOne(key,task,slot,op);
+}).then(function(src){ releaseImageSlot(); return src; },
+function(e){ releaseImageSlot(); throw e; });
+}).catch(function(e){
 if(e&&e.status) noteRateLimit(e.status);
 var stopped=(op&&op.stopFlag)||(e&&e.stopped);
 if(stopped||(e&&e.nonRetryable)||attempt>=3) throw e;
@@ -1744,7 +1847,7 @@ var recoveredCount=active.filter(function(t){return t.status==="recovered";}).le
 var savedCount=active.filter(function(t){return isCompletedSaved(t);}).length;
 var title=(runningOps.length||queuedCount)?"生成队列":"已保存的任务（刷新不丢）";
 box.style.display="block";
-box.innerHTML="<h3>"+title+(runningOps.length?(" · 正在生成 "+runningOps.length+" 个（最多同时 "+parallelLimit+" 个"+(parallelLimit<MAX_PARALLEL?"，限流自动降速中":"")+"）"):"")+(queuedCount?(" · 后面排队 "+queuedCount+" 个操作"):"")+
+box.innerHTML="<h3>"+title+(runningOps.length?(" · 正在生成 "+runningOps.length+" 个（"+(throttled?"限流自动降速中：单任务逐张生成":"最多同时 2 套 · 套内 2 张并行 · 总并发不超过 3")+"）"):"")+(queuedCount?(" · 后面排队 "+queuedCount+" 个操作"):"")+
 (recoveredCount?(" · 已恢复待继续 "+recoveredCount+" 个"):"")+
 (savedCount?(" · 已完成已保存 "+savedCount+" 个"):"")+"</h3>"+
 active.map(function(task){
@@ -1826,12 +1929,14 @@ function stopOp(op){
 if(!op||op.stopFlag) return;
 op.stopFlag=true;
 (op.aborters||[]).slice().forEach(function(c){ try{c.abort();}catch(e){} });
+pumpImageSlots(); /* 等名额的已停止请求直接放行，不再发出 */
 }
 function stopOpForTask(taskId){
-var op=runningOpFor(taskId); if(!op) return;
+var ops=runningOps.filter(function(op){return op.taskId===taskId;});
+if(!ops.length) return;
 var task=getTask(taskId);
-stopOp(op);
-toast("正在停止「"+(task?task.productName:"")+"」，另一个任务不受影响，排队的会自动补位…",4200);
+ops.forEach(stopOp);
+toast("正在停止「"+(task?task.productName:"")+"」，其他任务不受影响，排队的会自动补位…",4200);
 renderQueue();
 }
 $("stopBtn").addEventListener("click",function(){
@@ -1848,16 +1953,24 @@ saveTask(getTask(op.taskId));
 renderQueue();
 processQueue();
 }
-/* 受控并行调度：最多 parallelLimit 个操作同时跑；同一任务不并行；
-   两个任务启动错开 3 秒，避免同一瞬间并发打接口；任一完成自动补位 */
+/* 受控并行调度：最多 parallelLimit 个操作同时跑（限流降速时为 1）；
+   整套生成对同一任务独占；同一任务的单张修改/重做最多 2 个同时跑（套内 2 张并行）；
+   生图请求本身再受全局信号量限制（总并发不超过 3）；操作启动错开约 1.2 秒；任一完成自动补位 */
+function opCanStart(op){
+if(!getTask(op.taskId)) return false;
+var same=runningOps.filter(function(o){return o.taskId===op.taskId;});
+if(!same.length) return true;
+if(op.type!=="regen") return false;
+return same.length<2&&same.every(function(o){return o.type==="regen";});
+}
 function processQueue(){
 while(runningOps.length<parallelLimit&&queue.length){
 var idx=-1;
 for(var i=0;i<queue.length;i++){
-if(!runningOpFor(queue[i].taskId)&&getTask(queue[i].taskId)){ idx=i; break; }
+if(opCanStart(queue[i])){ idx=i; break; }
 }
 if(idx<0) break;
-var wait=3000-(Date.now()-lastStartAt);
+var wait=1200-(Date.now()-lastStartAt);
 if(runningOps.length>0&&wait>0){
 if(!startTimer) startTimer=setTimeout(function(){ startTimer=null; processQueue(); },wait);
 break;
@@ -1887,6 +2000,10 @@ refs.forEach(function(ref){
 if(!ref.file&&ref.dataUrl) ref.file=dataUrlToFile(ref.dataUrl,ref.fileName,ref.fileType);
 });
 if(taskRef(task,"ref1")&&taskRef(task,"ref1").file){ syncTaskLegacy(task); return true; }
+if(draft.refs.ref1&&draftRefsCompressing()){
+toast("参考图正在自动压缩，稍等一下再重试");
+return false;
+}
 if(draft.refs.ref1){
 /* 历史任务重做：用左侧刚上传的参考图（1-3 张全部带上） */
 task.refs=draftRefsArray().map(cloneRef);
@@ -1998,26 +2115,31 @@ showNotice("「"+task.productName+"」自动分析未成功（"+errText(e)+"）�
 }).then(function(){ saveTask(task); });
 return analysisPromise.then(function(){
 var slots=taskSlots(task), total=slots.length;
-var chain=Promise.resolve(), finished=0;
-slots.forEach(function(slot,i){
-chain=chain.then(function(){
+var finished=0, nextIdx=0, activeNames={};
+function progressText(){
+var names=Object.keys(activeNames).map(function(id){return "「"+activeNames[id]+"」";}).join("");
+return "第 2 步：正在生成"+(names||"")+"（已完成 "+finished+"/"+total+" 张"+(throttled?"，限流降速中逐张生成":"，套内最多 2 张同时生成")+"）…";
+}
+function runSlot(slot,i){
 if(task.results[slot.id]&&task.results[slot.id].status==="done"){
 finished++; /* 已完成的图跳过，不重复生成、不重复扣费 */
 setProgress(task,"已完成 "+finished+"/"+total+" 张",10+(finished/total)*88);
-return;
+return Promise.resolve();
 }
 if(op&&op.stopFlag){
 task.results[slot.id]={status:"fail",error:"已停止生成，可点重试"};
+finished++;
 saveTask(task);
 if(viewTaskId===task.id) renderCards();
-return;
+return Promise.resolve();
 }
 task.results[slot.id]={status:"doing"};
-setProgress(task,"第 2 步：正在生成第 "+(i+1)+"/"+total+" 张「"+slotLabel(slot,task)+"」…",10+(i/total)*88);
+activeNames[slot.id]=slotLabel(slot,task);
+setProgress(task,progressText(),10+(finished/total)*88);
 saveTask(task);
 renderTaskView();
 return generateOneWithRetry(key,task,slot,function(retryNo){
-setProgress(task,"第 "+(i+1)+"/"+total+" 张「"+slotLabel(slot,task)+"」生成失败，正在自动重试（第 "+retryNo+" 次）…",10+(i/total)*88);
+setProgress(task,"「"+slotLabel(slot,task)+"」生成失败，正在自动重试（第 "+retryNo+" 次）…（已完成 "+finished+"/"+total+" 张）",10+(finished/total)*88);
 renderTaskView();
 },op).then(function(src){
 recordImageResult(task,true);
@@ -2027,14 +2149,31 @@ if(task.downloadedSlots) task.downloadedSlots=task.downloadedSlots.filter(functi
 recordImageResult(task,false);
 task.results[slot.id]={status:"fail",error:errText(e)};
 }).then(function(){
+delete activeNames[slot.id];
 finished++;
-setProgress(task,"已完成 "+finished+"/"+total+" 张",10+(finished/total)*88);
+setProgress(task,finished>=total?("已完成 "+finished+"/"+total+" 张"):progressText(),10+(finished/total)*88);
 saveTask(task);
 renderTaskView();
 });
+}
+/* 套内最多 2 张同时生成：2 个 worker 轮流领下一张；生图请求另受全局信号量限制（总并发不超过 3，
+   限流降速时为 1，套内自动变逐张，恢复后自动升回）。第二个 worker 晚约 1 秒启动，同批两张错峰发出。 */
+var pendingCount=slots.filter(function(slot){
+return !(task.results[slot.id]&&task.results[slot.id].status==="done");
+}).length;
+function worker(workerIdx){
+var startDelay=(workerIdx===1&&pendingCount>1)?1000:0;
+var first=startDelay?sleepMs(startDelay):Promise.resolve();
+return first.then(function loop(){
+if(nextIdx>=slots.length) return null;
+var i=nextIdx++;
+return runSlot(slots[i],i).then(loop);
 });
-});
-return chain;
+}
+var workerCount=Math.min(2,slots.length);
+var workers=[];
+for(var wi=0;wi<workerCount;wi++) workers.push(worker(wi));
+return Promise.all(workers);
 }).then(function(){
 var okCount=taskDoneCount(task), totalCount=taskTotal(task);
 var failedNames=taskSlots(task).filter(function(s){return task.results[s.id]&&task.results[s.id].status==="fail";})
@@ -2068,7 +2207,11 @@ $("sizeInfo").value=""; $("notes").value="";
 $("genBtn").addEventListener("click",function(){
 var key=getKey();
 if(!key){ needKey(); showNotice("请先在页面顶部填写你的 ImAgen 密钥。没有密钥可去 aimgen.tech 注册获取。","warn"); return;}
-if(!draft.refs.ref1||!draft.refs.ref1.file){
+if(draftRefsCompressing()){
+showNotice("参考图正在自动压缩（大图缩小后再上传更快），稍等一下再点生成。","warn");
+return;
+}
+if(!draft.refs.ref1||(!draft.refs.ref1.file&&!draft.refs.ref1.dataUrl)){
 showNotice("请先上传参考图 1（必填）。参考图 2、3 可选，可传其他角度、配件、赠品、包装或细节。","warn");
 $("drop-ref1").scrollIntoView({behavior:"smooth",block:"center"}); return;
 }
