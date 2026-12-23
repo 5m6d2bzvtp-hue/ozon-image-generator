@@ -260,7 +260,7 @@ pointer-events:none;transition:.25s;z-index:60;max-width:92vw;text-align:center;
 <!-- ===== 密钥 ===== -->
 <section class="keybar" aria-label="ImAgen 密钥">
 <h1>Ozon 套图生成器 <span class="accent">· Tz出品</span></h1>
-<div class="version-note">版本 2026-12-23 · DeepSeek分析测试版2（未推送）</div>
+<div class="version-note">版本 2026-12-23 · 你的提示词测试版</div>
 <p>上传商品参考图（参考图 1 必填，参考图 2、3 选填，可传不同角度、配件、赠品、包装、细节），自动分析卖点并生成 Ozon 商品图，可自由勾选要生成的图（主图、优势/尺寸图、场景图、细节图、痛点对比图、深色副图，默认全选 6 张）。打开就能用，不用安装。哪张不满意，点卡片上的「修改」写清要求，可单独按要求重做。</p>
 <div class="keyrow">
 <div class="field">
@@ -433,7 +433,7 @@ pointer-events:none;transition:.25s;z-index:60;max-width:92vw;text-align:center;
 
 <footer>
 图片由你自己的 ImAgen 账户生成（分析模型按你的密钥自动匹配 · 生图模型 gpt-image-2），接口只连接 aimgen.tech。<br>
-AI 生成图请核对产品外观与俄语文案后再上架；材质、容量等参数未确认前不要写进商品页。<br>版本 2026-12-23 · DeepSeek分析测试版2（未推送）
+AI 生成图请核对产品外观与俄语文案后再上架；材质、容量等参数未确认前不要写进商品页。<br>版本 2026-12-23 · 你的提示词测试版
 </footer>
 </div>
 
@@ -990,7 +990,6 @@ var STYLE_RULE =
 "卖点必须可视化：能对比就左右对比，能分解就爆炸分解图，能标注就箭头标注线，细节用放大框，不要只堆文字。" +
 "每张图只回答买家的一个问题，6 张的主题、俄语主标题、卖点、场景、机位、版式互不重复。" +
 "图内所有文字必须是拼写正确的俄语短句，字大清晰，不要出现中文和英文长句。" +
-"高级感要求：真实商业摄影质感，柔和自然光+产品边缘轮廓光，背景虚化有景深；配色克制，全图主色不超过 2 种+中性色，禁止高饱和撞色和廉价贴纸感；画面留白呼吸感，元素宁少勿多，图标统一细线条风格，标题字体粗细对比强、字距舒展；禁止卡通贴纸、剪贴画、廉价渐变和塑料感渲染。"+
 "商品、配件和赠品（如参考图中确实有）必须与参考图完全一致：形状、颜色、图案、结构、数量都不许改变，不许增删部件，不许把产品画变形；参考图里没有的赠品、配件、包装绝不编造。";
 function buildTemplatePrompts(task){
 var name=task.productName, qty=task.qty, size=task.sizeInfo, notes=task.notes;
@@ -1020,6 +1019,16 @@ return p;
 }
 
 /* ---------- step 1: analysis ---------- */
+
+var USER_SLOT_PROMPTS={
+"main":"竖版3:4的比例，图片画面中不要小字堆砌，要保证买家在手机端也能看清图片内容，要地道俄语，符合俄罗斯人口吻。主图该怎么做，该印上哪几个卖点，注意不要小字堆砌，让买家一眼就能看懂这是在卖的什么产品，并且文字要清晰，字太小的话买家在手机端会看不清。要求：主图要最醒目、最吸引人，并且符合俄罗斯人审美，但是AI味不要太重，那样容易让买家觉得很假；主图要保持整洁，突出产品主体，彰显出高级氛围感；不要小字堆砌，保证买家在手机端也能看清，地道俄语符合俄罗斯人口吻。请分析此产品的卖点，生成适用于ozon平台的主图，突出产品主体。",
+"size":"请将此产品的使用场景作为图片背景，结合产品尺寸，生成产品尺寸图，适用于ozon，俄文。尺寸数字必须准确，只写给定的尺寸，不要编造其他参数，不要小字堆砌，手机端能看清。",
+"advantages":"分析此产品的其他卖点，生成此产品的副图（优势图），适用于ozon，俄文，不要小字堆砌，手机端能看清，突出产品主体，高级氛围感，AI味不要太重。",
+"scene":"结合产品的卖点，加上人物使用，生成此产品的使用场景图，突出产品主体，俄文，适用于ozon。不要小字堆砌，手机端能看清，人物自然真实，AI味不要太重。",
+"details":"生成产品的细节图，结合产品的卖点，生成适用于ozon平台的细节图，俄文。不要小字堆砌，手机端能看清，突出产品主体和真实细节。",
+"pain":"分析产品卖点，结合用户痛点，生成此产品的痛点对比图，俄文，适用于ozon。对比要一眼看懂，不要小字堆砌，手机端能看清。",
+"dark":"生成适用于ozon平台的副图，结合卖点。分析此产品的其他卖点，生成此产品的副图，俄文。不要小字堆砌，手机端能看清，突出产品主体，高级氛围感。"
+};
 function analysisInstruction(task){
 var second = task.sizeInfo
 ? "第 2 张是尺寸图，尺寸为："+task.sizeInfo+"，提示词里要求用尺寸线准确标注这个尺寸。"
@@ -1033,14 +1042,15 @@ return [
 task.sizeInfo?("尺寸："+task.sizeInfo):"尺寸：未提供",
 task.notes?("卖家补充说明："+task.notes):"卖家补充说明：无",
 "",
-"分析要求（analysis 字段只写要点、总共不超过 200 字，不要长篇大论；每条生图提示词不超过 450 字。输出越短越快，质量靠分工和版式规则保证）：",
+"分析要求（analysis 字段只写要点、总共不超过 200 字，不要长篇大论；每条生图提示词不超过 350 字。输出越短越快，质量靠分工和版式规则保证）：",
 "1. 产品结构：综合全部图片能确认的形状、颜色、图案、部件、配件数量，并说明各张图分别是什么（角度/配件/赠品/包装/细节）；图片里确实有赠品/配件时分析其赠送价值并写进卖点，没有就不要提赠品；",
 "2. 目标用户是谁、在什么场景用、有什么痛点；",
 "3. 表面卖点 + 隐藏卖点（省事、情绪价值、送礼、少洗少收拾、拍照好看等使用层面的好处）；",
 "4. 严格禁止编造图片和说明里没有的事实参数：材质、容量、承重、认证、防水等级、能否进微波炉/洗碗机等一律不要写；卖点只写使用好处层面。",
 "",
 "生图提示词要求（prompts 的 6 个字段，每条都要完整、可直接喂给生图模型）：",
-"- 高级感是硬要求，每条提示词必须写明：光线（柔和自然光方向、轮廓光、阴影质感）、配色（主色取自产品本身、全图不超过 2 种主色+中性色、禁止高饱和撞色）、质感（真实商业摄影、背景虚化景深、材质细节清晰）、排版（留白充足、元素宁少勿多、图标统一细线条、标题粗细对比强字距舒展）。明确禁止：卡通贴纸、剪贴画、廉价渐变、塑料感、元素堆满画面。宁可少一个卖点卡，也不要画面廉价；",
+"每张图必须严格遵循卖家给定的原始要求（这是最高优先级，与下面规则冲突时以卖家要求为准）：main=「"+USER_SLOT_PROMPTS["main"]+"」；advantages-or-size="+(task.sizeInfo?("「"+USER_SLOT_PROMPTS["size"]+"」尺寸为"+task.sizeInfo):("「"+USER_SLOT_PROMPTS["advantages"]+"」"))+"；scene=「"+USER_SLOT_PROMPTS["scene"]+"」；details=「"+USER_SLOT_PROMPTS["details"]+"」；pain=「"+USER_SLOT_PROMPTS["pain"]+"」；dark=「"+USER_SLOT_PROMPTS["dark"]+"」。",
+"全套共同底线：竖版3:4，不要小字堆砌，标题和卖点字要大、少而精，买家在手机端一眼看清；地道俄语、符合俄罗斯人口吻；整洁高级、AI味不要太重、真实感强；突出产品主体。",
 "- 用中文描述画面构图、场景、人物、光线；图内文案写成具体的俄语短句（拼写必须正确，短而有力），并说明放在什么位置；",
 "- 先定整套视觉系统再写每张提示词：6 张共用同一真实使用场景背景、同一主色、同一标题样式（左上超大号渐变俄语粗体标题+副标题）、同一图标卡样式（半透明深色圆角、图标+俄语短句）、底部细节小图框和最底部统一俄语口号；只统一视觉系统，主题/标题/卖点/场景/机位/版式互不重复；",
 "- 文字排版必须张张不同，主图模板只给 main：只有 main 用完整骨架（左上超大标题+图标卡+底部细节框+口号）；advantages-or-size 是用途分段展示（3 条横向分段，每段左标签图标+用途名、右该用途实景，标题顶部居中横幅，无图标卡无细节框无口号）；scene 是人物场景+卖点融入（整图真实使用场景照片但信息密度不低：产品占 40% 以上为第一主体，人物动作演示核心卖点且不遮挡产品，3 个带图标俄语标签用箭头标在产品关键部位/使用部位/效果处讲具体好处，底部横幅俄语场景标题，无顶部大标题无整排图标卡无细节框无口号）；details 是部件标注式（产品大图或配件平铺+引线圆点标注每个真实部件作用，或左放大部件右纵向条目讲功能，无整排图标卡无细节框无口号）；pain 左右对称 VS、标题顶部居中横跨两半；dark 标题右上或底部居中、只留短句无图标卡无细节框，口号只在 main 和 dark 出现。任何一张与主图文字排版雷同都算不合格，写提示词时逐张写明版式结构；",
@@ -1076,33 +1086,8 @@ for(var i=0;i<ANALYSIS_MODELS.length;i++){ if(ids.indexOf(ANALYSIS_MODELS[i])>=0
 throw new Error("密钥下没有可用的分析模型");
 });
 }
-var DS_RELAY="https://ozon-deepseek.3098692748.workers.dev/";
-var DS_TOKEN="84974cf479e24643b11730dd";
 function runAnalysis(key,task,op){
-return runAnalysisDeepSeek(task,op).catch(function(){
 return pickAnalysisModel(key,op).then(function(model){ return runAnalysisWithModel(key,model,task,op); });
-});
-}
-function runAnalysisDeepSeek(task,op){
-var content=[{type:"text",text:analysisInstruction(task)}];
-taskRefs(task).forEach(function(ref){
-content.push({type:"image_url",image_url:{url:ref.analysisDataUrl||ref.dataUrl}});
-});
-recordAnalysisCall(task);
-return fetchWithTimeout(DS_RELAY,{
-method:"POST",
-headers:{"Content-Type":"application/json","X-Team-Token":DS_TOKEN},
-body:JSON.stringify({messages:[{role:"user",content:content}]})
-},180000,op).then(function(r){
-return r.text().then(function(t){
-if(!r.ok) throw new Error("DeepSeek中转 "+r.status);
-var data; try{ data=JSON.parse(t);}catch(e){ throw new Error("DeepSeek返回格式异常");}
-var c=""; try{ c=data.choices[0].message.content||""; }catch(e){}
-var parsed=parseAnalysisJson(c);
-if(!parsed) throw new Error("DeepSeek分析解析失败");
-return parsed;
-});
-});
 }
 function runAnalysisWithModel(key,model,task,op){
 var content=[{type:"text",text:analysisInstruction(task)}];
