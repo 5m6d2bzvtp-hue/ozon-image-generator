@@ -260,7 +260,7 @@ pointer-events:none;transition:.25s;z-index:60;max-width:92vw;text-align:center;
 <!-- ===== 密钥 ===== -->
 <section class="keybar" aria-label="ImAgen 密钥">
 <h1>Ozon 套图生成器 <span class="accent">· Tz出品</span></h1>
-<div class="version-note">版本 2026-12-25 · 构图框架测试版5</div>
+<div class="version-note">版本 2026-12-25 · 构图框架测试版6</div>
 <p>上传商品参考图（参考图 1 必填，参考图 2、3 选填，可传不同角度、配件、赠品、包装、细节），自动分析卖点并生成 Ozon 商品图，可自由勾选要生成的图（主图、优势/尺寸图、场景图、细节图、痛点对比图、深色副图，默认全选 6 张）。打开就能用，不用安装。哪张不满意，点卡片上的「修改」写清要求，可单独按要求重做。</p>
 <div class="keyrow">
 <div class="field">
@@ -433,7 +433,7 @@ pointer-events:none;transition:.25s;z-index:60;max-width:92vw;text-align:center;
 
 <footer>
 图片由你自己的 ImAgen 账户生成（分析模型按你的密钥自动匹配 · 生图模型 gpt-image-2），接口只连接 aimgen.tech。<br>
-AI 生成图请核对产品外观与俄语文案后再上架；材质、容量等参数未确认前不要写进商品页。<br>版本 2026-12-25 · 构图框架测试版5
+AI 生成图请核对产品外观与俄语文案后再上架；材质、容量等参数未确认前不要写进商品页。<br>版本 2026-12-25 · 构图框架测试版6
 </footer>
 </div>
 
@@ -1142,11 +1142,20 @@ return parsed;
 }
 
 /* ---------- step 2: image generation ---------- */
+var SLOT_FORCE={
+"main":"【本张强制构图·主图】产品正面完整展示占画面70%，人物正面站立或产品大特写，虚化场景背景，左上立体大标题，左侧3个胶囊卖点卡，底部丝带口号。",
+"advantages-or-size":"【本张强制构图·优势/尺寸】横向三段用途展示，每段不同场景不同动作，左标签右场景；禁止单人全身站立摆拍占满画面。若用户给了尺寸则产品正面加细线尺寸标注。",
+"scene":"【本张强制构图·场景】整幅真实生活场景照片，人物正在动态使用产品（跑动/操作/互动中），产品占40%以上，禁止站立摆拍、禁止整排卖点卡、禁止顶部大标题，只许底部标题带加3个小标签。",
+"details":"【本张强制构图·细节】局部放大特写或配件平铺俯拍，引线圆点标注部件功能；禁止全身图、禁止人物正面站立、禁止整排卖点卡。",
+"pain":"【本张强制构图·痛点】左右斜切VS对比：左灰暗没用状态打叉，右明亮用了状态打勾，中间VS徽章；禁止单人全身图、禁止整排卖点卡。",
+"dark":"【本张强制构图·深色副图】深色背景，产品侧身/背影/大特写加光效，只放一句立体大标题和丝带口号；禁止正面站立摆拍、禁止整排卖点卡。"
+};
+function slotForce(slot){return SLOT_FORCE[slot.id]||"";}
 function generateOne(key,task,slot,op){
 recordImageCall(task);
 var form=new FormData();
 form.append("model","gpt-image-2");
-var prompt=(task.prompts[slot.id]||"")+"\n"+refRoleInstruction(task);
+var prompt=(task.prompts[slot.id]||"")+"\n"+slotForce(slot)+"\n"+refRoleInstruction(task);
 var editNote=(op&&op.editNote)?String(op.editNote).trim():"";
 if(editNote){
 prompt+="\n\n【用户修改要求 · 最高优先级】用户对这一张图不满意，要求修改："+editNote+
