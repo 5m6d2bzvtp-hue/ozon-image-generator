@@ -1861,6 +1861,7 @@ var active=tasks.filter(function(task){
 return !!runningOpFor(task.id)||
 queue.some(function(op){return op.taskId===task.id;})||
 task.status==="queued"||task.status==="generating"||task.status==="recovered"||
+task.status==="done"||task.status==="failed"||task.status==="stopped"||
 isCompletedSaved(task);
 });
 /* 按钮文案：空闲时直接生成，忙碌时加入队列 */
@@ -1883,7 +1884,10 @@ var completedSaved=isCompletedSaved(task)&&!isCurrent&&pos<0;
 var meta;
 if(isCurrent) meta=task.progressText||"生成中";
 else if(task.status==="recovered") meta="已恢复 · 点上方「继续生成」只生成没完成的那几张";
-else if(completedSaved) meta="已完成 · 图片已保存到本机，刷新不丢；整套下载后自动清除保存";
+else if(task.status==="done") meta="已完成 · 点击查看/下载，留在列表里不消失";
+else if(task.status==="failed") meta="有图片失败 · 点击查看，可重试失败的那几张";
+else if(task.status==="stopped") meta="已停止 · 点击查看";
+else if(completedSaved) meta="已完成 · 图片已保存到本机，刷新不丢";
 else meta="排队第 "+(pos+1)+" 位";
 var removable=!isCurrent&&(queue.some(function(op){return op.taskId===task.id;})||task.status==="recovered");
 var btns="";
