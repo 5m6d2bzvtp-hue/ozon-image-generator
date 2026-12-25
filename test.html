@@ -260,7 +260,7 @@ pointer-events:none;transition:.25s;z-index:60;max-width:92vw;text-align:center;
 <!-- ===== 密钥 ===== -->
 <section class="keybar" aria-label="ImAgen 密钥">
 <h1>Ozon 套图生成器 <span class="accent">· Tz出品</span></h1>
-<div class="version-note">版本 2026-12-23 · 你的提示词测试版</div>
+<div class="version-note">版本 2026-12-25 · 电暖器风格测试版</div>
 <p>上传商品参考图（参考图 1 必填，参考图 2、3 选填，可传不同角度、配件、赠品、包装、细节），自动分析卖点并生成 Ozon 商品图，可自由勾选要生成的图（主图、优势/尺寸图、场景图、细节图、痛点对比图、深色副图，默认全选 6 张）。打开就能用，不用安装。哪张不满意，点卡片上的「修改」写清要求，可单独按要求重做。</p>
 <div class="keyrow">
 <div class="field">
@@ -433,7 +433,7 @@ pointer-events:none;transition:.25s;z-index:60;max-width:92vw;text-align:center;
 
 <footer>
 图片由你自己的 ImAgen 账户生成（分析模型按你的密钥自动匹配 · 生图模型 gpt-image-2），接口只连接 aimgen.tech。<br>
-AI 生成图请核对产品外观与俄语文案后再上架；材质、容量等参数未确认前不要写进商品页。<br>版本 2026-12-23 · 你的提示词测试版
+AI 生成图请核对产品外观与俄语文案后再上架；材质、容量等参数未确认前不要写进商品页。<br>版本 2026-12-25 · 电暖器风格测试版
 </footer>
 </div>
 
@@ -994,7 +994,7 @@ var STYLE_RULE =
 function buildTemplatePrompts(task){
 var name=task.productName, qty=task.qty, size=task.sizeInfo, notes=task.notes;
 var base="产品："+name+"，共 "+qty+" 件。"+(notes?("补充信息："+notes+"。"):"")+
-"严格综合全部参考图中的商品为准。"+refRoleInstruction(task)+STYLE_RULE;
+"严格综合全部参考图中的商品为准。"+refRoleInstruction(task)+STYLE_RULE+HEATER_STYLE;
 var p={};
 p["main"]=base+"版式：卖点放大式。回答买家第一个问题：这是什么、为什么值得买。真实使用场景做背景，产品正面或 45 度英雄大图占画面中部最大面积，"+
 "左上超大俄语标题写产品名+核心卖点，标题下 3-4 张图标卖点卡，底部 3 个细节小图框，最底部统一口号。这是唯一使用完整骨架的一张。人物如出现只在右上小面积佩戴/使用展示效果，不抢产品主体。";
@@ -1029,6 +1029,12 @@ var USER_SLOT_PROMPTS={
 "pain":"分析产品卖点，结合用户痛点，生成此产品的痛点对比图，俄文，适用于ozon。对比要一眼看懂，不要小字堆砌，手机端能看清。",
 "dark":"生成适用于ozon平台的副图，结合卖点。分析此产品的其他卖点，生成此产品的副图，俄文。不要小字堆砌，手机端能看清，突出产品主体，高级氛围感。"
 };
+
+var HEATER_STYLE="【整套视觉模板·照此执行】每张图固定骨架：左上标题区（第一行白色粗体小标题+第二行主色渐变超大关键词），左侧竖排3-4张毛玻璃半透明圆角卖点卡（细线条图标+超大粗体数字/关键词+一行小字说明），右侧产品主体占画面60-70%高度，背景是虚化的真实使用场景（有景深、前景可有虚化道具），底部可有一句手写体俄语口号做签名。"+
+"字体层级极端：关键词和数字字号是说明文字的3-5倍，缩略图大小也能读出卖点；说明只留一行。"+
+"卖点全部可视化：看不见的功能用光效/气流光轨/剖面爆炸图/弧线示意画出来，参数做成卡片带，标题用结果或大数字说话，不罗列参数。"+
+"人物克制：只出现手部操作特写，不露脸不摆拍，产品永远是第一主体。"+
+"配色恒定：深色或场景同色系背景+产品主色渐变标题+产品本身颜色，全套统一；高级感靠毛玻璃卡、渐变大字、场景虚化和光效，不靠贴纸堆砌。";
 function analysisInstruction(task){
 var second = task.sizeInfo
 ? "第 2 张是尺寸图，尺寸为："+task.sizeInfo+"，提示词里要求用尺寸线准确标注这个尺寸。"
@@ -1049,6 +1055,7 @@ task.notes?("卖家补充说明："+task.notes):"卖家补充说明：无",
 "4. 严格禁止编造图片和说明里没有的事实参数：材质、容量、承重、认证、防水等级、能否进微波炉/洗碗机等一律不要写；卖点只写使用好处层面。",
 "",
 "生图提示词要求（prompts 的 6 个字段，每条都要完整、可直接喂给生图模型）：",
+HEATER_STYLE,
 "每张图必须严格遵循卖家给定的原始要求（这是最高优先级，与下面规则冲突时以卖家要求为准）：main=「"+USER_SLOT_PROMPTS["main"]+"」；advantages-or-size="+(task.sizeInfo?("「"+USER_SLOT_PROMPTS["size"]+"」尺寸为"+task.sizeInfo):("「"+USER_SLOT_PROMPTS["advantages"]+"」"))+"；scene=「"+USER_SLOT_PROMPTS["scene"]+"」；details=「"+USER_SLOT_PROMPTS["details"]+"」；pain=「"+USER_SLOT_PROMPTS["pain"]+"」；dark=「"+USER_SLOT_PROMPTS["dark"]+"」。",
 "全套共同底线：竖版3:4，不要小字堆砌，标题和卖点字要大、少而精，买家在手机端一眼看清；地道俄语、符合俄罗斯人口吻；整洁高级、AI味不要太重、真实感强；突出产品主体。",
 "- 用中文描述画面构图、场景、人物、光线；图内文案写成具体的俄语短句（拼写必须正确，短而有力），并说明放在什么位置；",
