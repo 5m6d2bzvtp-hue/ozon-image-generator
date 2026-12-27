@@ -260,7 +260,7 @@ pointer-events:none;transition:.25s;z-index:60;max-width:92vw;text-align:center;
 <!-- ===== 密钥 ===== -->
 <section class="keybar" aria-label="ImAgen 密钥">
 <h1>Ozon 套图生成器 <span class="accent">· Tz出品</span></h1>
-<div class="version-note">版本 2026-12-27 · nano-banana测试版</div>
+<div class="version-note">版本 2026-12-27 · gpt-image-2-high测试版</div>
 <p>上传商品参考图（参考图 1 必填，参考图 2、3 选填，可传不同角度、配件、赠品、包装、细节），自动分析卖点并生成 Ozon 商品图，可自由勾选要生成的图（主图、优势/尺寸图、场景图、细节图、痛点对比图、深色副图，默认全选 6 张）。打开就能用，不用安装。哪张不满意，点卡片上的「修改」写清要求，可单独按要求重做。</p>
 <div class="keyrow">
 <div class="field">
@@ -433,7 +433,7 @@ pointer-events:none;transition:.25s;z-index:60;max-width:92vw;text-align:center;
 
 <footer>
 图片由你自己的 ImAgen 账户生成（分析模型按你的密钥自动匹配 · 生图模型 gpt-image-2），接口只连接 aimgen.tech。<br>
-AI 生成图请核对产品外观与俄语文案后再上架；材质、容量等参数未确认前不要写进商品页。<br>版本 2026-12-27 · nano-banana测试版
+AI 生成图请核对产品外观与俄语文案后再上架；材质、容量等参数未确认前不要写进商品页。<br>版本 2026-12-27 · gpt-image-2-high测试版
 </footer>
 </div>
 
@@ -1154,7 +1154,7 @@ function slotForce(slot){return SLOT_FORCE[slot.id]||"";}
 function generateOne(key,task,slot,op){
 recordImageCall(task);
 var form=new FormData();
-form.append("model","nano-banana-pro");
+form.append("model","gpt-image-2-high");
 var prompt=(task.prompts[slot.id]||"")+"\n"+slotForce(slot)+"\n"+refRoleInstruction(task);
 var editNote=(op&&op.editNote)?String(op.editNote).trim():"";
 if(editNote){
