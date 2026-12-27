@@ -260,7 +260,7 @@ pointer-events:none;transition:.25s;z-index:60;max-width:92vw;text-align:center;
 <!-- ===== 密钥 ===== -->
 <section class="keybar" aria-label="ImAgen 密钥">
 <h1>Ozon 套图生成器 <span class="accent">· Tz出品</span></h1>
-<div class="version-note">版本 2026-12-27 · gpt-image-2-high测试版</div>
+<div class="version-note">版本 2026-12-27 · 原始提示词测试版</div>
 <p>上传商品参考图（参考图 1 必填，参考图 2、3 选填，可传不同角度、配件、赠品、包装、细节），自动分析卖点并生成 Ozon 商品图，可自由勾选要生成的图（主图、优势/尺寸图、场景图、细节图、痛点对比图、深色副图，默认全选 6 张）。打开就能用，不用安装。哪张不满意，点卡片上的「修改」写清要求，可单独按要求重做。</p>
 <div class="keyrow">
 <div class="field">
@@ -433,7 +433,7 @@ pointer-events:none;transition:.25s;z-index:60;max-width:92vw;text-align:center;
 
 <footer>
 图片由你自己的 ImAgen 账户生成（分析模型按你的密钥自动匹配 · 生图模型 gpt-image-2），接口只连接 aimgen.tech。<br>
-AI 生成图请核对产品外观与俄语文案后再上架；材质、容量等参数未确认前不要写进商品页。<br>版本 2026-12-27 · gpt-image-2-high测试版
+AI 生成图请核对产品外观与俄语文案后再上架；材质、容量等参数未确认前不要写进商品页。<br>版本 2026-12-27 · 原始提示词测试版
 </footer>
 </div>
 
@@ -992,29 +992,15 @@ var STYLE_RULE =
 "图内所有文字必须是拼写正确的俄语短句，字大清晰，不要出现中文和英文长句。" +
 "商品、配件和赠品（如参考图中确实有）必须与参考图完全一致：形状、颜色、图案、结构、数量都不许改变，不许增删部件，不许把产品画变形；参考图里没有的赠品、配件、包装绝不编造。";
 function buildTemplatePrompts(task){
-var name=task.productName, qty=task.qty, size=task.sizeInfo, notes=task.notes;
-var base="产品："+name+"，共 "+qty+" 件。"+(notes?("补充信息："+notes+"。"):"")+
-"严格综合全部参考图中的商品为准。"+refRoleInstruction(task)+STYLE_RULE+HEATER_STYLE;
+var name=task.productName, qty=task.qty, size=task.sizeInfo;
 var p={};
-p["main"]=base+"版式：卖点放大式。回答买家第一个问题：这是什么、为什么值得买。真实使用场景做背景，产品正面或 45 度英雄大图占画面中部最大面积，"+
-"左上超大俄语标题写产品名+核心卖点，标题下 3-4 张图标卖点卡，底部 3 个细节小图框，最底部统一口号。这是唯一使用完整骨架的一张。人物如出现只在右上小面积佩戴/使用展示效果，不抢产品主体。";
-if(size){
-p["advantages-or-size"]=base+"版式：上下分布。回答问题：大小合不合适。产品正面完整展示占上半部，旁边用尺寸线和箭头标注："+size+
-"。俄语标题说明尺寸，底部补充说明适合的空间或使用对象。标注数字必须准确，只写给定的尺寸，不要编造其他参数。";
-}else{
-p["advantages-or-size"]=base+"版式：用途分段展示，禁止主图文字排版。回答问题：它能用在哪些地方、解决什么。画面切成 3 条横向分段，每段一个真实用途场景："+
-"每段左侧深色标签区放图标+俄语用途名，右侧是该用途的实景画面（人物或产品在该场景中），三段用途互不重复、从分析出的卖点和隐藏卖点里选。标题放顶部居中横幅、字号小于主图，不要图标卖点卡、不要底部细节框、不要口号。不要编造材质、容量等未确认参数。";
-}
-p["scene"]=base+"版式：人物场景+卖点融入，禁止主图文字排版。回答问题：我用起来是什么样、好在哪。整图是真实使用场景照片，但信息密度不能低："+
-"产品必须是画面第一主体、占画面 40% 以上且完整清晰，人物在产品旁真实使用（动作要演示核心卖点，如佩戴/操作/享受效果，表情展示使用后的状态），人物不遮挡产品、不比产品更抢眼；"+
-"卖点结合人物动作和场景呈现：3 个带小图标的俄语标签用箭头分别标注在产品关键部位、使用部位和效果处，标签讲具体好处不讲空话；"+
-"底部一条横幅放俄语场景标题（使用结果一句话），字大清晰。不要顶部大标题、不要整排图标卡、不要底部细节框、不要口号。场景要有生活细节和氛围光，接触关系合理。";
-p["details"]=base+"版式：部件标注式，禁止主图文字排版。回答问题：结构、做工、配件到底什么样。先深度分析产品卖点对应的真实部件：画面主体是产品大图或配件平铺全家福，"+
-"每个关键部件/配件用引线圆点标注+俄语小标签说明作用；或左侧放大一个关键部件、右侧纵向霓虹条目逐条讲它的功能。标题小字号放顶部，不要整排图标卖点卡、不要底部细节框、不要口号。只标注参考图里真实存在的部件配件，未拍到的面不编造。";
-p["pain"]=base+"版式：中心对称。回答问题：不用它有多麻烦。左右严格对称分屏 VS 对比：左侧灰暗展示没有这个产品时的痛点场景，右侧明亮展示使用后的效果，"+
-"同一场景同一机位只换状态，中间 VS 徽章，底部左右各一份俄语清单（左叉右勾）。对比必须画出来，不要只写字。";
-p["dark"]=base+"版式：品牌海报式，禁止主图骨架。回答问题：适合谁、送人行不行。深色场景背景，产品背面或氛围角度大图居中偏右，标题放右上或底部居中、字号中等，"+
-"只留 2-3 句俄语短句纵向排在标题下，不要图标卡、不要细节小图框；统一口号只在这张和主图出现，像品牌海报收尾。卖点不与前面重复。";
+p["main"]="这是一个"+name+qty+"件 请帮我分析此产品的卖点 生成适用于ozon平台的主图 突出产品主体";
+if(size){ p["advantages-or-size"]="此产品的尺寸是"+size+" 请将此产品的使用场景作为图片背景 结合产品尺寸 生成产品尺寸图"; }
+else{ p["advantages-or-size"]="生成适用于ozon平台的副图 结合卖点"; }
+p["scene"]="结合产品的卖点 加上人物使用 生成此产品的使用场景图 突出产品主体";
+p["details"]="生成产品的细节图 结合产品的卖点 生成适用于ozon平台的细节图";
+p["pain"]="分析产品卖点 结合用户痛点 生成此产品的痛点对比图";
+p["dark"]="生成适用于ozon平台的副图 结合卖点";
 return p;
 }
 
@@ -1154,8 +1140,8 @@ function slotForce(slot){return SLOT_FORCE[slot.id]||"";}
 function generateOne(key,task,slot,op){
 recordImageCall(task);
 var form=new FormData();
-form.append("model","gpt-image-2-high");
-var prompt=(task.prompts[slot.id]||"")+"\n"+slotForce(slot)+"\n"+refRoleInstruction(task);
+form.append("model","gpt-image-2");
+var prompt=(task.prompts[slot.id]||"");
 var editNote=(op&&op.editNote)?String(op.editNote).trim():"";
 if(editNote){
 prompt+="\n\n【用户修改要求 · 最高优先级】用户对这一张图不满意，要求修改："+editNote+
@@ -2141,10 +2127,11 @@ renderTaskView();
 function runSetOp(task,op){
 var key=getKey();
 task.status="generating";
+task.prompts=buildTemplatePrompts(task);
 var hasPrompts=taskSlots(task).every(function(s){
 return task.prompts&&typeof task.prompts[s.id]==="string"&&task.prompts[s.id].length>20;
 });
-setProgress(task,hasPrompts?"已恢复之前的分析结果，跳过分析，接着生成没完成的那几张…":"第 1 步：正在深度分析产品卖点和隐藏卖点…",6);
+setProgress(task,hasPrompts?"已恢复之前的分析结果，跳过分析，接着生成没完成的那几张…":"正在生成…",6);
 saveTask(task);
 renderTaskView();
 var analysisPromise=hasPrompts?Promise.resolve().then(function(){
