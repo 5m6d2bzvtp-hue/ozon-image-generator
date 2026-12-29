@@ -260,7 +260,7 @@ pointer-events:none;transition:.25s;z-index:60;max-width:92vw;text-align:center;
 <!-- ===== 密钥 ===== -->
 <section class="keybar" aria-label="ImAgen 密钥">
 <h1>Ozon 套图生成器 <span class="accent">· Tz出品</span></h1>
-<div class="version-note">版本 2026-12-29 · 六张并行版</div>
+<div class="version-note">版本 2026-12-29 · 失败六张重试版</div>
 <p>上传商品参考图（参考图 1 必填，参考图 2、3 选填，可传不同角度、配件、赠品、包装、细节），自动分析卖点并生成 Ozon 商品图，可自由勾选要生成的图（主图、优势/尺寸图、场景图、细节图、痛点对比图、深色副图，默认全选 6 张）。打开就能用，不用安装。哪张不满意，点卡片上的「修改」写清要求，可单独按要求重做。</p>
 <div class="keyrow">
 <div class="field">
@@ -365,7 +365,7 @@ pointer-events:none;transition:.25s;z-index:60;max-width:92vw;text-align:center;
 <button class="btn gen-btn" id="stopBtn" type="button" style="display:none;margin-top:10px">⏹ 停止全部生成（不清空排队）</button>
 <button class="btn gen-btn" id="clearQueueBtn" type="button" style="display:none;margin-top:10px">清空排队（不影响正在生成的任务）</button>
 <div class="notice" id="formNotice" role="alert"></div>
-<div class="hint" style="margin-top:12px">生成顺序：先深度分析产品卖点与隐藏卖点，再出图（每套最多 6 张同时生成）。生成期间尽量不要关闭页面；万一误关或刷新，重新打开本页（同一设备、同一浏览器）可恢复未完成任务，已生成的图不会丢，点「继续生成」只接着生成没完成的。<b>生成中可以继续上传下一个产品点「加入队列」</b>，最多同时生成 2 套，第 3 套起自动排队，任一完成自动补位；每套内部最多 6 张同时生成，生图请求总并发不超过 6。遇到限流会自动退避重试并临时降为单任务逐张生成，恢复后再升回并行。哪张不满意可以单独重新生成，也可以点「修改」写清想改哪里单独重做，都会进同一调度，多张可分别提交。</div>
+<div class="hint" style="margin-top:12px">生成顺序：先深度分析产品卖点与隐藏卖点，再出图（每套最多 3 张同时生成）。生成期间尽量不要关闭页面；万一误关或刷新，重新打开本页（同一设备、同一浏览器）可恢复未完成任务，已生成的图不会丢，点「继续生成」只接着生成没完成的。<b>生成中可以继续上传下一个产品点「加入队列」</b>，最多同时生成 2 套，第 3 套起自动排队，任一完成自动补位；每套内部最多 3 张同时生成，失败重试最多 6 张同时。遇到限流会自动退避重试并临时降为单任务逐张生成，恢复后再升回并行。哪张不满意可以单独重新生成，也可以点「修改」写清想改哪里单独重做，都会进同一调度，多张可分别提交。</div>
 </section>
 
 <!-- ===== 结果 ===== -->
@@ -433,7 +433,7 @@ pointer-events:none;transition:.25s;z-index:60;max-width:92vw;text-align:center;
 
 <footer>
 图片由你自己的 ImAgen 账户生成（分析模型按你的密钥自动匹配 · 生图模型 gpt-image-2），接口只连接 aimgen.tech。<br>
-AI 生成图请核对产品外观与俄语文案后再上架；材质、容量等参数未确认前不要写进商品页。<br>版本 2026-12-29 · 六张并行版
+AI 生成图请核对产品外观与俄语文案后再上架；材质、容量等参数未确认前不要写进商品页。<br>版本 2026-12-29 · 失败六张重试版
 </footer>
 </div>
 
@@ -1880,7 +1880,7 @@ var recoveredCount=active.filter(function(t){return t.status==="recovered";}).le
 var savedCount=active.filter(function(t){return isCompletedSaved(t);}).length;
 var title=(runningOps.length||queuedCount)?"生成队列":"已保存的任务（刷新不丢）";
 box.style.display="block";
-box.innerHTML="<h3>"+title+(runningOps.length?(" · 正在生成 "+runningOps.length+" 个（"+(throttled?"限流自动降速中：单任务逐张生成":"最多同时 2 套 · 套内 6 张并行 · 总并发不超过 6")+"）"):"")+(queuedCount?(" · 后面排队 "+queuedCount+" 个操作"):"")+
+box.innerHTML="<h3>"+title+(runningOps.length?(" · 正在生成 "+runningOps.length+" 个（"+(throttled?"限流自动降速中：单任务逐张生成":"最多同时 2 套 · 套内 3 张并行 · 失败重试最多 6 张同时")+"）"):"")+(queuedCount?(" · 后面排队 "+queuedCount+" 个操作"):"")+
 (recoveredCount?(" · 已恢复待继续 "+recoveredCount+" 个"):"")+
 (savedCount?(" · 已完成已保存 "+savedCount+" 个"):"")+"</h3>"+
 active.map(function(task){
@@ -2155,7 +2155,7 @@ var slots=taskSlots(task), total=slots.length;
 var finished=0, nextIdx=0, activeNames={};
 function progressText(){
 var names=Object.keys(activeNames).map(function(id){return "「"+activeNames[id]+"」";}).join("");
-return "第 2 步：正在生成"+(names||"")+"（已完成 "+finished+"/"+total+" 张"+(throttled?"，限流降速中逐张生成":"，套内最多 6 张同时生成")+"）…";
+return "第 2 步：正在生成"+(names||"")+"（已完成 "+finished+"/"+total+" 张"+(throttled?"，限流降速中逐张生成":"，套内最多 3 张同时生成")+"）…";
 }
 function runSlot(slot,i){
 if(task.results[slot.id]&&task.results[slot.id].status==="done"){
@@ -2193,7 +2193,7 @@ saveTask(task);
 renderTaskView();
 });
 }
-/* 套内最多 6 张同时生成：2 个 worker 轮流领下一张；生图请求另受全局信号量限制（总并发不超过 3，
+/* 套内最多 3 张同时生成：2 个 worker 轮流领下一张；生图请求另受全局信号量限制（总并发不超过 3，
    限流降速时为 1，套内自动变逐张，恢复后自动升回）。第二个 worker 晚约 1 秒启动，同批两张错峰发出。 */
 var pendingCount=slots.filter(function(slot){
 return !(task.results[slot.id]&&task.results[slot.id].status==="done");
@@ -2207,7 +2207,7 @@ var i=nextIdx++;
 return runSlot(slots[i],i).then(loop);
 });
 }
-var workerCount=Math.min(6,slots.length);
+var workerCount=Math.min(3,slots.length);
 var workers=[];
 for(var wi=0;wi<workerCount;wi++) workers.push(worker(wi));
 return Promise.all(workers);
