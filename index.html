@@ -260,7 +260,7 @@ pointer-events:none;transition:.25s;z-index:60;max-width:92vw;text-align:center;
 <!-- ===== 密钥 ===== -->
 <section class="keybar" aria-label="ImAgen 密钥">
 <h1>Ozon 套图生成器 <span class="accent">· Tz出品</span></h1>
-<div class="version-note">版本 2026-12-30 · 成功率版</div>
+<div class="version-note">版本 2026-12-30 · 挂起补图版</div>
 <p>上传商品参考图（参考图 1 必填，参考图 2、3 选填，可传不同角度、配件、赠品、包装、细节），自动分析卖点并生成 Ozon 商品图，可自由勾选要生成的图（主图、优势/尺寸图、场景图、细节图、痛点对比图、深色副图，默认全选 6 张）。打开就能用，不用安装。哪张不满意，点卡片上的「修改」写清要求，可单独按要求重做。</p>
 <div class="keyrow">
 <div class="field">
@@ -365,7 +365,7 @@ pointer-events:none;transition:.25s;z-index:60;max-width:92vw;text-align:center;
 <button class="btn gen-btn" id="stopBtn" type="button" style="display:none;margin-top:10px">⏹ 停止全部生成（不清空排队）</button>
 <button class="btn gen-btn" id="clearQueueBtn" type="button" style="display:none;margin-top:10px">清空排队（不影响正在生成的任务）</button>
 <div class="notice" id="formNotice" role="alert"></div>
-<div class="hint" style="margin-top:12px">生成顺序：先深度分析产品卖点与隐藏卖点，再出图（每套最多 3 张同时生成）。生成期间尽量不要关闭页面；万一误关或刷新，重新打开本页（同一设备、同一浏览器）可恢复未完成任务，已生成的图不会丢，点「继续生成」只接着生成没完成的。<b>生成中可以继续上传下一个产品点「加入队列」</b>，最多同时生成 2 套，第 3 套起自动排队，任一完成自动补位；每套内部最多 3 张同时生成，失败重试最多 3 张同时、自动重试 5 次。遇到限流会自动退避重试并临时降为单任务逐张生成，恢复后再升回并行。哪张不满意可以单独重新生成，也可以点「修改」写清想改哪里单独重做，都会进同一调度，多张可分别提交。</div>
+<div class="hint" style="margin-top:12px">生成顺序：先深度分析产品卖点与隐藏卖点，再出图（每套最多 3 张同时生成）。生成期间尽量不要关闭页面；万一误关或刷新，重新打开本页（同一设备、同一浏览器）可恢复未完成任务，已生成的图不会丢，点「继续生成」只接着生成没完成的。<b>生成中可以继续上传下一个产品点「加入队列」</b>，最多同时生成 2 套，第 3 套起自动排队，任一完成自动补位；每套内部最多 3 张同时生成，失败重试最多 3 张同时、连续重试两次不行就挂起、5 分钟后自动补图。遇到限流会自动退避重试并临时降为单任务逐张生成，恢复后再升回并行。哪张不满意可以单独重新生成，也可以点「修改」写清想改哪里单独重做，都会进同一调度，多张可分别提交。</div>
 </section>
 
 <!-- ===== 结果 ===== -->
@@ -433,7 +433,7 @@ pointer-events:none;transition:.25s;z-index:60;max-width:92vw;text-align:center;
 
 <footer>
 图片由你自己的 ImAgen 账户生成（分析模型按你的密钥自动匹配 · 生图模型 gpt-image-2），接口只连接 aimgen.tech。<br>
-AI 生成图请核对产品外观与俄语文案后再上架；材质、容量等参数未确认前不要写进商品页。<br>版本 2026-12-30 · 成功率版
+AI 生成图请核对产品外观与俄语文案后再上架；材质、容量等参数未确认前不要写进商品页。<br>版本 2026-12-30 · 挂起补图版
 </footer>
 </div>
 
@@ -1206,14 +1206,14 @@ function(e){ releaseImageSlot(); throw e; });
 }).catch(function(e){
 if(e&&e.status) noteRateLimit(e.status);
 var stopped=(op&&op.stopFlag)||(e&&e.stopped);
-if(stopped||(e&&e.nonRetryable)||attempt>=6) throw e;
+if(stopped||(e&&e.nonRetryable)||attempt>=3) throw e;
 var retryNo=attempt; /* 第 1/2 次自动重试 */
 var prevR=task.results[slot.id]||{};
 task.results[slot.id]={status:"retrying",attempt:retryNo,error:errText(e),src:prevR.src||null,previewOnly:!!prevR.previewOnly};
 saveTask(task);
 if(onRetry) onRetry(retryNo,e);
 if(viewTaskId===task.id) renderCards();
-var backoff=[10000,30000,60000,120000,120000][retryNo-1]||120000;
+var backoff=[10000,30000][retryNo-1]||30000;
 return sleepMs(backoff).then(function(){
 if(op&&op.stopFlag){
 var se=new Error("已停止"); se.name="AbortError"; throw se;
@@ -1880,7 +1880,7 @@ var recoveredCount=active.filter(function(t){return t.status==="recovered";}).le
 var savedCount=active.filter(function(t){return isCompletedSaved(t);}).length;
 var title=(runningOps.length||queuedCount)?"生成队列":"已保存的任务（刷新不丢）";
 box.style.display="block";
-box.innerHTML="<h3>"+title+(runningOps.length?(" · 正在生成 "+runningOps.length+" 个（"+(throttled?"限流自动降速中：单任务逐张生成":"最多同时 2 套 · 套内 3 张并行 · 失败重试最多 3 张同时、自动重试 5 次")+"）"):"")+(queuedCount?(" · 后面排队 "+queuedCount+" 个操作"):"")+
+box.innerHTML="<h3>"+title+(runningOps.length?(" · 正在生成 "+runningOps.length+" 个（"+(throttled?"限流自动降速中：单任务逐张生成":"最多同时 2 套 · 套内 3 张并行 · 失败重试最多 3 张同时、连续重试两次不行就挂起、5 分钟后自动补图")+"）"):"")+(queuedCount?(" · 后面排队 "+queuedCount+" 个操作"):"")+
 (recoveredCount?(" · 已恢复待继续 "+recoveredCount+" 个"):"")+
 (savedCount?(" · 已完成已保存 "+savedCount+" 个"):"")+"</h3>"+
 active.map(function(task){
@@ -2091,6 +2091,15 @@ toast("已把失败的 "+failed.length+" 张（"+failed.map(function(s){return s
 failed.forEach(function(slot){ regenSlot(task,slot,undefined,true); });
 });
 
+function scheduleAutoResume(task,slot,e,prevRounds){
+if(!e||e.nonRetryable||e.stopped) return false;
+var rounds=(typeof prevRounds==="number")?prevRounds:((task.results[slot.id]||{}).autoRounds||0);
+if(rounds>=2) return false;
+task.results[slot.id]={status:"retrying",attempt:0,autoRounds:rounds+1,error:"连续重试两次未成功，已挂起，5 分钟后自动补图（第 "+(rounds+1)+" 轮）"};
+saveTask(task); persistTask(task); renderTaskView();
+setTimeout(function(){ regenSlot(task,slot,undefined,true); },300000);
+return true;
+}
 function runRegenOp(op,task){
 var slot=SLOTS.filter(function(s){return s.id===op.slotId;})[0];
 var key=getKey();
@@ -2115,8 +2124,9 @@ if(prevSrc){
 task.results[slot.id]={status:"done",src:prevSrc,previewOnly:!!prev.previewOnly};
 showNotice("「"+task.productName+"」的"+slotLabel(slot,task)+(isEdit?"按要求修改":"重新生成")+"失败（"+errText(e)+"），已保留原来的图，可再点「修改」调整要求重试。","warn");
 }else{
-task.results[slot.id]={status:"fail",error:errText(e)};
-toast("「"+slotLabel(slot,task)+"」"+(isEdit?"按要求修改":"重新生成")+"仍失败："+errText(e)+"，可再点「修改」调整要求重试",5200);
+task.results[slot.id]={status:"fail",error:errText(e),autoRounds:prev.autoRounds||0};
+if(!isEdit&&scheduleAutoResume(task,slot,e,prev.autoRounds||0)) toast("「"+slotLabel(slot,task)+"」已挂起，5 分钟后自动补图，先继续后面的任务",5200);
+else toast("「"+slotLabel(slot,task)+"」"+(isEdit?"按要求修改":"重新生成")+"仍失败："+errText(e)+"，可再点「修改」调整要求重试",5200);
 }
 }).then(function(){
 if(task.status!=="generating") task.status=taskDoneCount(task)===taskTotal(task)?"done":task.status;
@@ -2182,9 +2192,10 @@ renderTaskView();
 recordImageResult(task,true);
 task.results[slot.id]={status:"done",src:src};
 if(task.downloadedSlots) task.downloadedSlots=task.downloadedSlots.filter(function(id){return id!==slot.id;});
-}).catch(function(e){
+ }).catch(function(e){
 recordImageResult(task,false);
 task.results[slot.id]={status:"fail",error:errText(e)};
+scheduleAutoResume(task,slot,e);
 }).then(function(){
 delete activeNames[slot.id];
 finished++;
